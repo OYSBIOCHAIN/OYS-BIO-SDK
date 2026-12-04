@@ -1,0 +1,208 @@
+<p align="center">
+  <a href="https://docs.oys.bio/sdk"><img src=".github/assets/oysbio-sdk-github-banner.jpg" alt="@oysbio/sdk: build on OysBio Chain. Wait for Safe, not for luck." width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="#install"><img src=".github/assets/pill-npminstall.png" alt="npm install @oysbio/sdk" height="40"></a>&nbsp;
+  <a href="https://docs.oys.bio/sdk"><img src=".github/assets/pill-sdkdocs.png" alt="SDK docs" height="40"></a>&nbsp;
+  <a href="https://www.npmjs.com/package/@oysbio/sdk"><img src=".github/assets/pill-npmpkg.png" alt="npm package" height="40"></a>&nbsp;
+  <a href="https://github.com/OYSBIOCHAIN/OYS-BIO-CHAIN"><img src=".github/assets/pill-chainrepo.png" alt="OYS-BIO-CHAIN" height="40"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@oysbio/sdk"><img src="https://img.shields.io/npm/v/@oysbio/sdk?color=0c5f5a&label=npm" alt="npm version"></a>
+  <a href="https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/actions/workflows/ci.yml"><img src="https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/types-included-0c5f5a" alt="TypeScript types included">
+  <img src="https://img.shields.io/badge/dependencies-0-072e2b" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0c5f5a" alt="License: MIT"></a>
+</p>
+
+<br>
+
+**`@oysbio/sdk`** is the JavaScript SDK for **OYS BIO CHAIN**, built on [viem](https://viem.sh). Chain definitions,
+a client for the explorer API, Safe finality (`waitForSafe`), wallet helpers, the Testnet faucet, contract
+verification, and the Multi-Send, multisig and governance code of OysBio Explorer. ES modules with TypeScript types,
+for browsers and Node.js 20 or later, and no dependencies besides viem.
+
+| Network | Chain ID | Coin | RPC | Explorer |
+| :-- | :-- | :-- | :-- | :-- |
+| OysBio Chain | `69797` | OYS | `https://rpc.oys.bio` · `wss://rpc.oys.bio/ws` | [explorer.oys.bio](https://explorer.oys.bio) |
+| OysBio Chain Testnet | `69798` | tOYS | `https://testnet-rpc.oys.bio` · `wss://testnet-rpc.oys.bio/ws` | [explorer-testnet.oys.bio](https://explorer-testnet.oys.bio) |
+
+## Install
+
+```bash
+npm install @oysbio/sdk viem
+```
+
+> [!NOTE]
+> Current viem releases pin `ws` 8.21.0, which has a published advisory. Until viem moves on, add
+> `"overrides": { "ws": "8.23.1" }` to your own `package.json` and install again; an override inside the SDK does
+> not reach your project.
+
+## Quick start
+
+```js
+import { oysbio, waitForSafe, createExplorerClient } from '@oysbio/sdk';
+import { createPublicClient, http } from 'viem';
+
+const client = createPublicClient({ chain: oysbio, transport: http() });
+const receipt = await waitForSafe(client, { hash });          // resolves once the block is Safe (final)
+
+const explorer = createExplorerClient({ chain: oysbio });
+const tx = await explorer.tx(hash);                            // decoded call, logs, tx.finality.safe
+```
+
+| Entry point | What it gives you |
+| :-- | :-- |
+| `@oysbio/sdk` | Chains, explorer API client, finality, wallet helpers |
+| `@oysbio/sdk/node` | Everything above, plus contract verification from Foundry and Hardhat build info |
+| `@oysbio/sdk/multisend` · `/multisig` · `/governance` | The logic behind the explorer's Multi-Send, Safe multisig and timelock pages |
+| `npx oysbio` | A command line for chain details, the faucet, Safe blocks and verification |
+
+## Chains
+
+```js
+import { oysbio, oysbioTestnet, oysbioChain } from '@oysbio/sdk';
+import { createPublicClient, http } from 'viem';
+
+const client = createPublicClient({ chain: oysbio, transport: http() });          // public endpoints
+const mine = oysbioChain('testnet', { rpcUrl: 'http://127.0.0.1:9545' });         // your own node
+```
+
+`EVM_VERSION` is `"paris"`, the default compile target. Since the A3 upgrade the chain also runs PUSH0, MCOPY and
+transient storage, so `shanghai` and `cancun` builds deploy too (`EVM_VERSIONS`); blobs are not supported.
+`BLOCK_TIME_SECONDS` is 3.
+
+Both chains carry Multicall3 at `0xcA11bde05977b3631167028862bE2a173976CA11` (`chain.contracts.multicall3`), so
+`client.multicall()` and batched reads work as on Ethereum. The other standard contracts are at their usual addresses
+too: the CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, CreateX, Permit2 and the ERC-4337
+EntryPoints v0.6, v0.7 and v0.8.
+
+## Finality
+
+```js
+import { waitForSafe, getSafeBlock, isSafe } from '@oysbio/sdk';
+
+const hash = await wallet.sendTransaction({ to, value });
+const receipt = await waitForSafe(client, { hash, onStatus: (s) => console.log(s) });  // 'included', then 'safe'
+const safe = await getSafeBlock(client);                                               // { number, hash, timestamp }
+```
+
+`waitForSafe` throws if the transaction reverted, left the canonical chain, or was not Safe in time (default 180 s).
+A block is usually Safe a few seconds after it is sealed.
+
+> [!IMPORTANT]
+> Credit a deposit only once its block is Safe. The latest block can still be replaced by a competing block of the
+> same height.
+
+## Explorer API
+
+```js
+import { createExplorerClient, oysbio } from '@oysbio/sdk';
+
+const explorer = createExplorerClient({ chain: oysbio });          // or { apiUrl }, { apiKey }
+const tx = await explorer.tx(hash);                                 // tx.finality.safe
+const page = await explorer.address('0x…', { tab: 'transfers' });
+const holders = await explorer.token(tokenAddress, { tab: 'holders' });
+const pools = await explorer.swap();                                // OysBio DeFi pools and tokens
+const es = new EventSource(explorer.liveUrl);                       // new blocks, as Server-Sent Events
+```
+
+Every endpoint of the [explorer API](https://docs.oys.bio/api) has a method (network, blocks, transactions,
+addresses, tokens, NFTs, contracts, Multi-Send, multisig, faucet, OysBio DeFi, and the Testnet bridge, intents,
+mining, staking and private transactions); `explorer.request(path, { query })` reaches any other. Errors throw
+`ExplorerError` with `status` and the server's message.
+
+Without a key, programs may make 2 requests per second per IP; with an API key (`apiKey`, or the `OYSBIO_API_KEY`
+environment variable) 10. `POST` requests are accepted from servers and from the explorer itself, not from browsers on
+other sites.
+
+## Wallets
+
+```js
+import { addOrSwitchChain, watchToken, oysbio } from '@oysbio/sdk';
+
+await addOrSwitchChain(window.ethereum, oysbio);   // 'switched' or 'added'
+await watchToken(window.ethereum, { address, symbol: 'USDC', decimals: 6 });
+```
+
+`addOrSwitchChain` adds the network when the wallet does not know it, and connects first when the wallet lets only
+connected sites change the network (code 4100, as [OysBio Wallet](https://wallet.oys.bio) does).
+
+## Contract verification (Node)
+
+```js
+import { createExplorerClient, verifyContract, oysbioTestnet } from '@oysbio/sdk/node';
+import { privateKeyToAccount } from 'viem/accounts';
+
+await verifyContract({
+  explorer: createExplorerClient({ chain: oysbioTestnet }),
+  account: privateKeyToAccount(process.env.PRIVATE_KEY),   // only signs in (EIP-4361); sends nothing
+  address: '0x…', contract: 'src/MyToken.sol:MyToken', buildInfoDir: 'out/build-info',
+});
+```
+
+Reads Foundry (`build_info = true` in `foundry.toml`) and Hardhat build info. A contract that is already verified
+with an exact match counts as done.
+
+## Command line
+
+```bash
+npx oysbio chain      --network mainnet                    # chain ID, endpoints, wallet_addEthereumChain parameters
+npx oysbio faucet     0xYourAddress                        # Testnet coins
+npx oysbio safe-block --network mainnet                    # newest final block
+npx oysbio wait-safe  0xTxHash                             # waits until the transaction is final
+npx oysbio verify     0xContract src/MyToken.sol:MyToken --build-info out/build-info
+npx oysbio version
+```
+
+Options: `--network mainnet|testnet` (default `testnet`), `--rpc <url>`, `--explorer <explorer root>`; or
+`OYSBIO_NETWORK`, `OYSBIO_RPC_URL`, `OYSBIO_EXPLORER_URL`. `verify` reads the key from `OYSBIO_PRIVATE_KEY` or
+`PRIVATE_KEY`.
+
+## Multi-Send, multisig and governance
+
+```js
+import { planBatches, callFor, checkReceipt } from '@oysbio/sdk/multisend';
+import { createSafeCall, safeTxTypedData, packSignatures, execCall, templates } from '@oysbio/sdk/multisig';
+import { scheduleTx, executeTx, operationId, actions } from '@oysbio/sdk/governance';
+```
+
+The same code the explorer's Multi-Send, Multisig and Governance pages use: batching transfers by real gas, creating
+Safes (1.4.1) at a predictable address, building the EIP-712 `SafeTx` for owners to sign and the `execTransaction`
+call, and timelock operations.
+
+## Development
+
+```bash
+npm ci
+npm test        # offline tests: chains, explorer client, finality, verification, CLI and the shared modules; no network
+```
+
+| Path | Content |
+| :-- | :-- |
+| [`src/`](src) | The SDK (`index.js` for browsers and Node, `node.js` adds verification); `core/` holds the Multi-Send, multisig and governance modules shared with the explorer |
+| [`bin/`](bin) | The `oysbio` command line |
+| [`types/`](types), [`index.d.ts`](index.d.ts), [`node.d.ts`](node.d.ts) | TypeScript declarations |
+| [`test/`](test) | Offline tests and small Foundry and Hardhat build-info fixtures |
+
+Releases are published to npm as [`@oysbio/sdk`](https://www.npmjs.com/package/@oysbio/sdk).
+
+## License and security
+
+MIT, see [LICENSE](LICENSE). The OYS BIO CHAIN name and logo are trademarks of OysBio and are not covered by the MIT
+licence. Found a vulnerability? Please do not open a public issue: see [SECURITY.md](SECURITY.md).
+
+<br>
+
+<p align="center">
+  <a href="https://oys.bio">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/oys-bio-chain-symbol-on-dark-256.png">
+      <img src=".github/assets/oys-bio-chain-symbol-on-light-256.png" alt="OYS BIO CHAIN" width="64">
+    </picture>
+  </a>
+  <br>
+  <sub><a href="https://docs.oys.bio/sdk">docs.oys.bio/sdk</a> · <a href="https://oys.bio">oys.bio</a> · <a href="https://explorer.oys.bio">explorer.oys.bio</a></sub>
+</p>

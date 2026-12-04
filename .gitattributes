@@ -1,0 +1,4 @@
+# Text files are stored with LF.
+* text=auto
+*.png binary
+*.jpg binary
