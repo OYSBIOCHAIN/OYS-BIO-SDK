@@ -187,7 +187,10 @@ npm test        # offline tests: chains, explorer client, finality, verification
 | [`types/`](types), [`index.d.ts`](index.d.ts), [`node.d.ts`](node.d.ts) | TypeScript declarations |
 | [`test/`](test) | Offline tests and small Foundry and Hardhat build-info fixtures |
 
-Releases are published to npm as [`@oysbio/sdk`](https://www.npmjs.com/package/@oysbio/sdk).
+**Releases.** Raise `version` in `package.json` and push to `main`: the
+[Publish workflow](.github/workflows/publish.yml) runs the tests, publishes the new version to
+[npm](https://www.npmjs.com/package/@oysbio/sdk) and creates the tag and GitHub release `v<version>`. A push that does
+not change the version publishes nothing.
 
 ## License and security
 
