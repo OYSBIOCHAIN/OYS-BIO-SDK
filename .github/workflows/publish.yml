@@ -44,7 +44,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -n "$NODE_AUTH_TOKEN" ]; then
-            echo "NPM_TOKEN logs in to npm as: $(npm whoami)"
+            WHO=$(npm whoami)   # a token npm refuses stops the run here
+            echo "NPM_TOKEN logs in to npm as: $WHO"
           else
             echo "No NPM_TOKEN secret: publishing relies on npm trusted publishing"
           fi
