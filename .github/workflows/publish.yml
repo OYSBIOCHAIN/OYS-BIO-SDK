@@ -2,7 +2,8 @@ name: Publish to npm
 
 # Publishes @oysbio/sdk to npm by itself when the version in package.json is new: raise "version", push to main,
 # and this workflow tests the package, publishes it and creates the matching tag and GitHub release (v<version>).
-# A push that does not change the version publishes nothing.
+# A push that does not change the version publishes nothing. Run it by hand (Actions, Publish to npm, Run workflow)
+# to check the npm login without publishing.
 #
 # Login to npm, in this order:
 #   1. Trusted publishing (no token stored anywhere): on npmjs.com, package @oysbio/sdk, Settings, Trusted publisher,
@@ -37,6 +38,16 @@ jobs:
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Check the npm login
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN logs in to npm as: $(npm whoami)"
+          else
+            echo "No NPM_TOKEN secret: publishing relies on npm trusted publishing"
+          fi
 
       - name: Is this version new?
         id: version
