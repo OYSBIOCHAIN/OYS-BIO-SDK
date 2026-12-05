@@ -468,3 +468,16 @@ test('CLI offline: chain parameters, help, a bad network ends with a message (no
   assert.equal(verify.status, 1);
   assert.match(verify.stderr, /Set OYSBIO_PRIVATE_KEY/);
 });
+
+test('prices: getPrices / getPrice call the OysBio RPC price methods with clean params (5 Dec 2026)', async () => {
+  const seen = [];
+  const client = { request: async (r) => { seen.push(r); return r.method === 'oys_getPrice' ? { symbol: 'BTC', price: 1 } : { prices: {} }; } };
+  await sdk.getPrices(client);
+  await sdk.getPrices(client, { currency: 'IDR' });
+  assert.equal((await sdk.getPrice(client, 'BTC', { currency: 'idr' })).symbol, 'BTC');
+  assert.deepEqual(seen, [
+    { method: 'oys_getPrices', params: ['usd'] }, { method: 'oys_getPrices', params: ['idr'] }, { method: 'oys_getPrice', params: ['btc', 'idr'] },
+  ]);
+  await assert.rejects(sdk.getPrice(client, '../x'), /symbol must be/);
+  await assert.rejects(sdk.getPrices(client, { currency: 'dollars' }), /currency must be/);
+});

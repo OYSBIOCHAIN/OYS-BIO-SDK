@@ -96,6 +96,19 @@ A block is usually Safe a few seconds after it is sealed.
 > Credit a deposit only once its block is Safe. The latest block can still be replaced by a competing block of the
 > same height.
 
+## Market prices
+
+The OysBio RPC returns prices for OYS, BTC, ETH, SOL, BNB and the main stablecoins (`oys_getPrices`, `oys_getPrice`):
+
+```js
+import { getPrice, getPrices } from '@oysbio/sdk';
+
+const btc = await getPrice(client, 'btc', { currency: 'idr' }); // { price, usd, change24h, change7d, source, stale, ... }
+const all = await getPrices(client);                             // { currency: 'usd', prices: { oys, btc, eth, sol, bnb, ... } }
+```
+
+Market prices come from CoinGecko, or from Coinbase and Binance when CoinGecko is unavailable. OYS has the price of an OysBio DeFi pool. Until a pool prices OYS, it has the OysBio reference price with `reference: true`. These prices are for display only and are not an on-chain oracle.
+
 ## Explorer API
 
 ```js
