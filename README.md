@@ -103,7 +103,7 @@ The OysBio RPC returns prices for OYS, BTC, ETH, SOL, BNB and the main stablecoi
 ```js
 import { getPrice, getPrices } from '@oysbio/sdk';
 
-const btc = await getPrice(client, 'btc', { currency: 'idr' }); // { price, usd, change24h, change7d, source, stale, ... }
+const btc = await getPrice(client, 'btc', { currency: 'eur' }); // { price, usd, change24h, change7d, source, stale, ... }
 const all = await getPrices(client);                             // { currency: 'usd', prices: { oys, btc, eth, sol, bnb, ... } }
 ```
 

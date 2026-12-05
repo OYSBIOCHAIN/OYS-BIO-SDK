@@ -123,7 +123,7 @@ export declare function waitForSafe(client: PublicClient, opts: { hash: `0x${str
 export interface OysPrice { price: number | null; usd: number | null; change24h: number | null; change7d: number | null; source?: string; reference?: boolean }
 /** Market prices from the OysBio RPC (oys_getPrices). For display only: not an on-chain oracle. */
 export declare function getPrices(client: PublicClient, opts?: { currency?: string }): Promise<{ currency: string; source: string | null; updatedAt: number | null; stale: boolean; prices: Record<string, OysPrice> }>;
-/** One coin's price from the OysBio RPC (oys_getPrice), e.g. getPrice(client, 'btc', { currency: 'idr' }). */
+/** One coin's price from the OysBio RPC (oys_getPrice), e.g. getPrice(client, 'btc', { currency: 'eur' }). */
 export declare function getPrice(client: PublicClient, symbol: string, opts?: { currency?: string }): Promise<OysPrice & { symbol: string; currency: string; updatedAt: number | null; stale: boolean }>;
 
 export declare function addChainParams(chain: Chain, opts?: { iconUrls?: string[] }): Record<string, unknown>;

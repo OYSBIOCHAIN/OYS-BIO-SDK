@@ -6,7 +6,7 @@ const CODE = /^[a-z]{3}$/;
 /** Every coin the RPC prices: { currency, source, updatedAt, stale, prices: { oys, btc, eth, sol, bnb, ... } }. */
 export async function getPrices(client, { currency = 'usd' } = {}) {
   const c = String(currency).toLowerCase();
-  if (!CODE.test(c)) throw new Error(`currency must be a three-letter code such as usd or idr, not ${JSON.stringify(currency)}`);
+  if (!CODE.test(c)) throw new Error(`currency must be a three-letter code such as usd or eur, not ${JSON.stringify(currency)}`);
   return client.request({ method: 'oys_getPrices', params: [c] });
 }
 
@@ -15,6 +15,6 @@ export async function getPrice(client, symbol, { currency = 'usd' } = {}) {
   const s = String(symbol || '').toLowerCase();
   if (!/^[a-z0-9]{1,12}$/.test(s)) throw new Error(`symbol must be a coin symbol such as oys, btc, eth, sol or bnb, not ${JSON.stringify(symbol)}`);
   const c = String(currency).toLowerCase();
-  if (!CODE.test(c)) throw new Error(`currency must be a three-letter code such as usd or idr, not ${JSON.stringify(currency)}`);
+  if (!CODE.test(c)) throw new Error(`currency must be a three-letter code such as usd or eur, not ${JSON.stringify(currency)}`);
   return client.request({ method: 'oys_getPrice', params: [s, c] });
 }
