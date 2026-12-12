@@ -22,6 +22,20 @@ export declare function oysbioChain(network: OysbioNetwork, opts?: { rpcUrl?: st
 export declare const oysbio: Chain;
 export declare const oysbioTestnet: Chain;
 
+/** OysBio contracts of one network, pinned in the SDK (the same list as https://oys.bio/contracts). */
+export interface OysbioContracts {
+  /** Wrapped coin (WOYS). */
+  woys: `0x${string}`;
+  /** OysBio DeFi: Uniswap V2 factory and router. */
+  swapFactory: `0x${string}`; swapRouter: `0x${string}`;
+  /** NFT market version 2: see @oysbio/sdk/market. */
+  nftMarket: `0x${string}`;
+  /** Multi-Send V2: see @oysbio/sdk/multisend. */
+  multiSend: `0x${string}`;
+}
+export declare const CONTRACTS: Record<OysbioNetwork, OysbioContracts>;
+export declare function contractsOf(chainOrName: OysbioNetwork | Chain | number): OysbioContracts;
+
 export declare class ExplorerError extends Error {
   status: number;
   body: unknown;
@@ -41,6 +55,8 @@ export interface ExplorerClient {
   /** Treasury transaction history, 25 per page, newest first. */
   treasury(opts?: { page?: number }): Promise<any>;
   charts(): Promise<any>;
+  /** Supply: circulating, locked and company-held coins, and every allocation, read from the chain. */
+  supply(): Promise<any>;
   validators(): Promise<any>;
   validatorPerformance(opts?: { window?: '1h' | '24h' | '7d' }): Promise<any>;
   validatorVotes(opts?: { page?: number }): Promise<any>;
@@ -98,6 +114,15 @@ export interface ExplorerClient {
   swapAccount(address: string): Promise<any>;
   market(): Promise<any>;
   marketHeld(address: string): Promise<any>;
+  /** NFT market site (nft.oys.bio): collections, a collection with its items and traits, one item, an account, activity. */
+  marketCollections(opts?: { sort?: string }): Promise<any>;
+  marketCollection(address: string): Promise<any>;
+  /** 'listed' shows items for sale; min and max are prices in the coin; traits are [type, value] pairs. */
+  marketItems(address: string, opts?: { status?: 'all' | 'listed'; sort?: 'price_asc' | 'price_desc' | 'recent' | 'id_asc' | 'id_desc' | 'rarity'; q?: string; min?: string; max?: string; traits?: [string, string][]; page?: number }): Promise<any>;
+  marketTraits(address: string): Promise<any>;
+  marketItem(collection: string, tokenId: string | number | bigint): Promise<any>;
+  marketAccount(address: string): Promise<any>;
+  marketActivity(opts?: { kind?: 'sale' | 'list' | 'cancel'; collection?: string; page?: number }): Promise<any>;
 
   /** Bridge and OysBio Intents (testnet). */
   bridge(): Promise<any>;

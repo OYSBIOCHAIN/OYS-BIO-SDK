@@ -21,8 +21,8 @@
 
 **`@oysbio/sdk`** is the JavaScript SDK for **OYS BIO CHAIN**, built on [viem](https://viem.sh). Chain definitions,
 a client for the explorer API, Safe finality (`waitForSafe`), wallet helpers, the Testnet faucet, contract
-verification, and the Multi-Send, multisig and governance code of OysBio Explorer. ES modules with TypeScript types,
-for browsers and Node.js 20 or later, and no dependencies besides viem.
+verification, the NFT market, and the Multi-Send, multisig and governance code of OysBio Explorer. ES modules with
+TypeScript types, for browsers and Node.js 20 or later, and no dependencies besides viem.
 
 | Network | Chain ID | Coin | RPC | Explorer |
 | :-- | :-- | :-- | :-- | :-- |
@@ -36,9 +36,8 @@ npm install @oysbio/sdk viem
 ```
 
 > [!NOTE]
-> Current viem releases pin `ws` 8.21.0, which has a published advisory. Until viem moves on, add
-> `"overrides": { "ws": "8.23.1" }` to your own `package.json` and install again; an override inside the SDK does
-> not reach your project.
+> Use viem 2.58.10 or later. Earlier releases bring `ws` 8.21.0, which has a published advisory; with one of those,
+> add `"overrides": { "ws": "8.23.1" }` to your own `package.json`.
 
 ## Quick start
 
@@ -55,8 +54,9 @@ const tx = await explorer.tx(hash);                            // decoded call, 
 
 | Entry point | What it gives you |
 | :-- | :-- |
-| `@oysbio/sdk` | Chains, explorer API client, finality, wallet helpers |
+| `@oysbio/sdk` | Chains, OysBio contract addresses, explorer API client, finality, prices, wallet helpers |
 | `@oysbio/sdk/node` | Everything above, plus contract verification from Foundry and Hardhat build info |
+| `@oysbio/sdk/market` | The NFT market: read a listing, and build the calls to list, buy, cancel and withdraw |
 | `@oysbio/sdk/multisend` · `/multisig` · `/governance` | The logic behind the explorer's Multi-Send, Safe multisig and timelock pages |
 | `npx oysbio` | A command line for chain details, the faucet, Safe blocks and verification |
 
@@ -78,6 +78,14 @@ Both chains carry Multicall3 at `0xcA11bde05977b3631167028862bE2a173976CA11` (`c
 `client.multicall()` and batched reads work as on Ethereum. The other standard contracts are at their usual addresses
 too: the CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, CreateX, Permit2 and the ERC-4337
 EntryPoints v0.6, v0.7 and v0.8.
+
+The addresses of the OysBio contracts are pinned in the SDK, so you need not trust an address from an API:
+
+```js
+import { contractsOf, oysbio } from '@oysbio/sdk';
+
+const { woys, swapFactory, swapRouter, nftMarket, multiSend } = contractsOf(oysbio);
+```
 
 ## Finality
 
@@ -109,6 +117,32 @@ const all = await getPrices(client);                             // { currency: 
 
 Market prices come from CoinGecko, or from Coinbase and Binance when CoinGecko is unavailable. OYS has the price of an OysBio DeFi pool. Until a pool prices OYS, it has the OysBio reference price with `reference: true`. These prices are for display only and are not an on-chain oracle.
 
+## NFT market
+
+Fixed-price sales of ERC-721 NFTs for the coin of the network, as on [nft.oys.bio](https://nft.oys.bio). The SDK builds
+plain calls (`{ to, value, data }`); your wallet signs and sends them.
+
+```js
+import { marketOf, getListing, listCalls, buyCall, minProceeds } from '@oysbio/sdk/market';
+import { parseEther } from 'viem';
+
+const market = marketOf(oysbio);
+
+// sell: set the price first, then allow the market to move this one NFT
+for (const c of listCalls({ market, collection, tokenId: 7, price: parseEther('12.5') })) {
+  await waitForSafe(client, { hash: await wallet.sendTransaction(c) });
+}
+
+// buy: read the listing, then pay exactly its price
+const listing = await getListing(client, { collection, tokenId: 7 });   // { seller, price, expires, maxFeeBps, maxRoyaltyBps, live } or null
+if (listing?.live) await wallet.sendTransaction(buyCall({ market, collection, tokenId: 7, price: listing.price }));
+```
+
+The NFT stays with the seller until it is sold. Only an approval of that single NFT counts, not one for the whole
+collection. A listing keeps the market fee (2%) and the creator royalty of the moment it was made, and
+`minProceeds(listing)` gives the least the seller receives. `cancelCall` and `withdrawCall` work even while the market
+is paused.
+
 ## Explorer API
 
 ```js
@@ -123,7 +157,7 @@ const es = new EventSource(explorer.liveUrl);                       // new block
 ```
 
 Every endpoint of the [explorer API](https://docs.oys.bio/api) has a method (network, blocks, transactions,
-addresses, tokens, NFTs, contracts, Multi-Send, multisig, faucet, OysBio DeFi, and the Testnet bridge, intents,
+addresses, tokens, NFTs, contracts, Multi-Send, multisig, faucet, OysBio DeFi, the NFT market, and the Testnet bridge, intents,
 mining, staking and private transactions); `explorer.request(path, { query })` reaches any other. Errors throw
 `ExplorerError` with `status` and the server's message.
 

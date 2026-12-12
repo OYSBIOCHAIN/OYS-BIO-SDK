@@ -7,13 +7,14 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseSiweMessage } from 'viem/siwe';
-import { verifyMessage } from 'viem';
+import { decodeFunctionData, isAddress, parseAbi, parseEther, verifyMessage } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import * as sdk from '../src/index.js';
 import * as nodeSdk from '../src/node.js';
 import * as multisend from '../src/core/multisend-core.js';
 import * as multisig from '../src/core/multisig-core.js';
 import * as governance from '../src/core/governance-core.js';
+import * as market from '../src/market.js';
 
 const {
   oysbio, oysbioTestnet, oysbioChain, NETWORKS, EVM_VERSION, EVM_VERSIONS, networkOf, createExplorerClient, ExplorerError,
@@ -214,6 +215,15 @@ test('explorer client: every documented endpoint, query strings, encoded path pa
     [() => x.swapAccount(A), 'GET', `/api/swap/account/${A}`],
     [() => x.market(), 'GET', '/api/market'],
     [() => x.marketHeld(A), 'GET', `/api/market/held/${A}`],
+    [() => x.marketCollections({ sort: 'volume' }), 'GET', '/api/market/collections?sort=volume'],
+    [() => x.marketCollection(A), 'GET', `/api/market/collection/${A}`],
+    [() => x.marketItems(A, { status: 'listed', min: '1', traits: [['Eyes', 'Blue'], ['Eyes', 'Red & green']], page: 2 }), 'GET', `/api/market/collection/${A}/items?status=listed&min=1&page=2&t=Eyes%3ABlue&t=Eyes%3ARed+%26+green`],
+    [() => x.marketItems(A), 'GET', `/api/market/collection/${A}/items`],
+    [() => x.marketTraits(A), 'GET', `/api/market/collection/${A}/traits`],
+    [() => x.marketItem(A, 7n), 'GET', `/api/market/item/${A}/7`],
+    [() => x.marketAccount(A), 'GET', `/api/market/account/${A}`],
+    [() => x.marketActivity({ kind: 'sale', collection: A }), 'GET', `/api/market/activity?kind=sale&collection=${A}`],
+    [() => x.supply(), 'GET', '/api/supply'],
     [() => x.bridge(), 'GET', '/api/bridge'],
     [() => x.bridgeMessage(H), 'GET', `/api/bridge/message/${H}`],
     [() => x.bridgeAccount(A), 'GET', `/api/bridge/account/${A}`],
@@ -419,6 +429,7 @@ test('types: every runtime export is declared, for the main entry, /node and eac
   check(multisend, ['types/multisend.d.ts'], 'multisend');
   check(multisig, ['types/multisig.d.ts'], 'multisig');
   check(governance, ['types/governance.d.ts'], 'governance');
+  check(market, ['types/market.d.ts'], 'market');
   // and the explorer client's methods are in the ExplorerClient interface
   const dts = fs.readFileSync(path.join(ROOT, 'index.d.ts'), 'utf8');
   const iface = dts.slice(dts.indexOf('export interface ExplorerClient'), dts.indexOf('export declare function createExplorerClient'));
@@ -480,4 +491,67 @@ test('prices: getPrices / getPrice call the OysBio RPC price methods with clean 
   ]);
   await assert.rejects(sdk.getPrice(client, '../x'), /symbol must be/);
   await assert.rejects(sdk.getPrices(client, { currency: 'dollars' }), /currency must be/);
+});
+
+test('contracts: one pinned list per network, valid checksummed addresses, no shared object', () => {
+  for (const chain of [oysbio, oysbioTestnet]) {
+    const c = sdk.contractsOf(chain);
+    assert.deepEqual(Object.keys(c).sort(), ['multiSend', 'nftMarket', 'swapFactory', 'swapRouter', 'woys']);
+    for (const [k, a] of Object.entries(c)) assert.ok(isAddress(a), k);
+    c.woys = 'changed';
+    assert.notEqual(sdk.contractsOf(chain).woys, 'changed', 'a copy: changing it does not change the SDK');
+  }
+  assert.equal(sdk.contractsOf('mainnet').nftMarket, '0xb4d4b09F4D6A5c9b02649605d50766eC9d4eB8cc');
+  assert.throws(() => sdk.contractsOf(1), /not an OysBio network/);
+});
+
+test('market: the calls carry exactly the arguments given, the price first and the approval second', () => {
+  const m = market.marketOf(oysbio);
+  const C = '0x' + 'ab'.repeat(20);
+  const price = parseEther('12.5');
+  const [set, approve] = market.listCalls({ market: m, collection: C, tokenId: '7', price });
+  assert.equal(set.to, m);
+  assert.equal(set.value, 0n);
+  const a = decodeFunctionData({ abi: market.MARKET_ABI, data: set.data });
+  assert.deepEqual([a.functionName, a.args[0].toLowerCase(), ...a.args.slice(1)], ['list', C, 7n, price, 0n]);
+  assert.equal(approve.to.toLowerCase(), C);
+  const b = decodeFunctionData({ abi: parseAbi(['function approve(address to, uint256 tokenId)']), data: approve.data });
+  assert.deepEqual(b.args, [m, 7n]);
+  const buy = market.buyCall({ market: m, collection: C, tokenId: 7, price });
+  assert.equal(buy.value, price, 'pays exactly the price');
+  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: buy.data }).functionName, 'buy');
+  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.cancelCall({ market: m, collection: C, tokenId: 7n }).data }).functionName, 'cancel');
+  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.withdrawCall({ market: m }).data }).functionName, 'withdraw');
+  const when = new Date(Date.now() + 86_400_000);
+  const until = (expires) => decodeFunctionData({ abi: market.MARKET_ABI, data: market.listCalls({ market: m, collection: C, tokenId: 7, price, expires })[0].data }).args[3];
+  assert.equal(until(when), BigInt(Math.floor(when / 1000)));
+  assert.equal(until(null), 0n);
+});
+
+test('market: inputs that would cost the user money are refused', () => {
+  const m = market.marketOf('testnet');
+  const C = '0x' + 'ab'.repeat(20);
+  const list = (o) => () => market.listCalls({ market: m, collection: C, tokenId: 1, price: 1n, ...o });
+  assert.throws(list({ price: 12.5 }), /bigint in wei/);
+  assert.throws(list({ price: '12' }), /bigint in wei/);
+  assert.throws(list({ price: 0n }), /greater than 0/);
+  assert.throws(list({ price: 1n << 128n }), /greater than 0/);
+  assert.throws(list({ expires: Date.now() + 1000 }), /not in milliseconds/);
+  assert.throws(list({ expires: 1_000_000 }), /in the past/);
+  assert.throws(list({ tokenId: -1 }), /tokenId/);
+  assert.throws(list({ collection: '0x1234' }), /[Aa]ddress/);
+  assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 1, price: undefined }), /bigint in wei/);
+});
+
+test('market: getListing reads the version 2 layout; minProceeds counts the highest fee and royalty', async () => {
+  const seller = '0x' + '12'.repeat(20);
+  let listing = [seller, 0n, 200, 501, parseEther('10')];
+  const asked = [];
+  const client = { chain: oysbioTestnet, readContract: async (r) => { asked.push(r); return r.functionName === 'listings' ? listing : true; } };
+  const l = await market.getListing(client, { collection: '0x' + 'ab'.repeat(20), tokenId: 3 });
+  assert.deepEqual(l, { seller, price: parseEther('10'), expires: null, maxFeeBps: 200, maxRoyaltyBps: 501, live: true });
+  assert.ok(asked.every((r) => r.address === market.marketOf('testnet')), 'the market of the client\'s chain');
+  assert.equal(market.minProceeds(l), parseEther('9.299'));
+  listing = ['0x' + '0'.repeat(40), 0n, 0, 0, 0n];
+  assert.equal(await market.getListing(client, { collection: '0x' + 'ab'.repeat(20), tokenId: 3 }), null);
 });

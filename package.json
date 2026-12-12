@@ -1,7 +1,7 @@
 {
   "name": "@oysbio/sdk",
-  "version": "0.2.3",
-  "description": "OysBio Chain SDK: chain definitions for viem, explorer API client, Safe finality, wallet helpers, faucet, contract verification, Multi-Send and multisig helpers",
+  "version": "0.3.0",
+  "description": "OysBio Chain SDK: chain definitions for viem, explorer API client, Safe finality, wallet helpers, faucet, contract verification, NFT market, Multi-Send and multisig helpers",
   "license": "MIT",
   "author": "OysBio",
   "homepage": "https://docs.oys.bio/sdk",
@@ -36,6 +36,10 @@
     "./node": {
       "types": "./node.d.ts",
       "default": "./src/node.js"
+    },
+    "./market": {
+      "types": "./types/market.d.ts",
+      "default": "./src/market.js"
     },
     "./multisend": {
       "types": "./types/multisend.d.ts",
@@ -74,9 +78,6 @@
     "viem": "^2.57.0"
   },
   "devDependencies": {
-    "viem": "2.58.8"
-  },
-  "overrides": {
-    "ws": "8.23.1"
+    "viem": "2.58.13"
   }
 }

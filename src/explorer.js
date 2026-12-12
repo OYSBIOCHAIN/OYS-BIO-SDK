@@ -48,7 +48,8 @@ export function createExplorerClient(opts = {}) {
     return j;
   }
   function request(path, { method = 'GET', body, query } = {}) {
-    const qs = query ? new URLSearchParams(Object.entries(query).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    // an array gives one parameter per value (t=…&t=…)
+    const qs = query ? new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).filter((x) => x != null && x !== '').map((x) => [k, String(x)]))).toString() : '';
     return send(apiUrl + path + (qs ? `?${qs}` : ''), { method, body });
   }
   const get = (path, query) => request(path, { query });
@@ -67,6 +68,7 @@ export function createExplorerClient(opts = {}) {
     governance: () => get('/governance'),
     treasury: ({ page } = {}) => get('/governance/treasury', { page }),
     charts: () => get('/charts'),
+    supply: () => get('/supply'),
     validators: () => get('/validators'),
     validatorPerformance: ({ window } = {}) => get('/validators/performance', { window }),
     validatorVotes: ({ page } = {}) => get('/validators/votes', { page }),
@@ -126,6 +128,14 @@ export function createExplorerClient(opts = {}) {
     swapAccount: (address) => get(`/swap/account/${seg(address)}`),
     market: () => get('/market'),
     marketHeld: (address) => get(`/market/held/${seg(address)}`),
+    marketCollections: ({ sort } = {}) => get('/market/collections', { sort }),
+    marketCollection: (address) => get(`/market/collection/${seg(address)}`),
+    marketItems: (address, { status, sort, q, min, max, traits = [], page } = {}) =>
+      get(`/market/collection/${seg(address)}/items`, { status, sort, q, min, max, page, t: traits.map(([type, value]) => `${type}:${value}`) }),
+    marketTraits: (address) => get(`/market/collection/${seg(address)}/traits`),
+    marketItem: (collection, tokenId) => get(`/market/item/${seg(collection)}/${seg(tokenId)}`),
+    marketAccount: (address) => get(`/market/account/${seg(address)}`),
+    marketActivity: ({ kind, collection, page } = {}) => get('/market/activity', { kind, collection, page }),
 
     // bridge and OysBio Intents (testnet)
     bridge: () => get('/bridge'),
