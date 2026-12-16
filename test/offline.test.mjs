@@ -15,6 +15,7 @@ import * as multisend from '../src/core/multisend-core.js';
 import * as multisig from '../src/core/multisig-core.js';
 import * as governance from '../src/core/governance-core.js';
 import * as market from '../src/market.js';
+import * as priv from '../src/private.js';
 
 const {
   oysbio, oysbioTestnet, oysbioChain, NETWORKS, EVM_VERSION, EVM_VERSIONS, networkOf, createExplorerClient, ExplorerError,
@@ -496,7 +497,7 @@ test('prices: getPrices / getPrice call the OysBio RPC price methods with clean 
 test('contracts: one pinned list per network, valid checksummed addresses, no shared object', () => {
   for (const chain of [oysbio, oysbioTestnet]) {
     const c = sdk.contractsOf(chain);
-    assert.deepEqual(Object.keys(c).sort(), ['multiSend', 'nftMarket', 'swapFactory', 'swapRouter', 'woys']);
+    assert.deepEqual(Object.keys(c).sort(), ['multiSend', 'nftMarket', 'privateVault', 'swapFactory', 'swapRouter', 'woys']);
     for (const [k, a] of Object.entries(c)) assert.ok(isAddress(a), k);
     c.woys = 'changed';
     assert.notEqual(sdk.contractsOf(chain).woys, 'changed', 'a copy: changing it does not change the SDK');
@@ -554,4 +555,61 @@ test('market: getListing reads the version 2 layout; minProceeds counts the high
   assert.equal(market.minProceeds(l), parseEther('9.299'));
   listing = ['0x' + '0'.repeat(40), 0n, 0, 0, 0n];
   assert.equal(await market.getListing(client, { collection: '0x' + 'ab'.repeat(20), tokenId: 3 }), null);
+});
+
+// what the explorer answers on /api/shielded/info
+const infoOf = (over = {}) => ({ chainId: 69797, vault: priv.privateVaultOf('mainnet').toLowerCase(), open: true, state: 'open', pause: null, confirmations: 20, region: { country: 'ID', allowed: true }, deposits: { until: Math.floor(Date.now() / 1000) + 1000, least: '1000000000', most: '100000000000000', held: '99990000000000' }, ...over });
+const served = (value, status = 200) => { const seen = []; return { seen, fetch: async (url) => { seen.push(String(url)); return { ok: status === 200, status, json: async () => value }; } }; };
+
+test('private: the state of the service in wei and dates; another vault or another network is refused', async () => {
+  const s = served(infoOf()), st = await priv.getPrivateStatus(oysbio, s);
+  assert.deepEqual(s.seen, ['https://explorer.oys.bio/api/shielded/info']);
+  assert.deepEqual([st.open, st.offered, st.vault, st.confirmations], [true, true, priv.privateVaultOf('mainnet'), 20]);
+  assert.deepEqual([st.deposits.least, st.deposits.most, st.deposits.held, st.deposits.room], [parseEther('1'), parseEther('100000'), parseEther('99990'), parseEther('10')]);
+  assert.ok(st.deposits.until instanceof Date);
+  assert.equal((await priv.getPrivateStatus('mainnet', served(infoOf({ region: { country: 'US', allowed: false } })))).offered, false);
+  assert.equal((await priv.getPrivateStatus('mainnet', served(infoOf({ deposits: { ...infoOf().deposits, held: null } })))).deposits.room, null);
+  assert.deepEqual(await priv.getPrivateStatus('mainnet', served({ available: false, open: false })), { open: false, offered: true, state: null, paused: false, vault: priv.privateVaultOf('mainnet'), confirmations: 20, deposits: null });
+  await assert.rejects(priv.getPrivateStatus('mainnet', served(infoOf({ vault: '0x' + 'ab'.repeat(20) }))), /another vault/);
+  await assert.rejects(priv.getPrivateStatus('mainnet', served(infoOf({ chainId: 69798 }))), /another network/);
+  await assert.rejects(priv.getPrivateStatus('mainnet', served({}, 503)), /503/);
+  const t = served(infoOf({ chainId: 69798, vault: priv.privateVaultOf('testnet').toLowerCase(), deposits: undefined, region: undefined }));
+  assert.equal((await priv.getPrivateStatus(oysbioTestnet, t)).deposits, null);
+  assert.deepEqual(t.seen, ['https://explorer-testnet.oys.bio/api/shielded/info']);
+  assert.notEqual(priv.privateVaultOf('mainnet'), priv.privateVaultOf('testnet'));
+  assert.deepEqual([priv.privatePageOf('mainnet'), priv.privatePageOf('testnet')], ['https://app.oys.bio/shielded', 'https://app.oys.bio/testnet/shielded']);
+});
+
+test('private: a deposit is a plain transfer to the vault, and one that would be refused or lost is not made', async () => {
+  const st = await priv.getPrivateStatus('mainnet', served(infoOf()));
+  assert.deepEqual(priv.privateDepositCall('mainnet', parseEther('10'), st), { to: priv.privateVaultOf('mainnet'), value: parseEther('10'), data: '0x' });
+  assert.deepEqual(priv.privateDepositCall('testnet', parseEther('1')).to, priv.privateVaultOf('testnet'));
+  const no = (amount, status, text) => assert.throws(() => priv.privateDepositCall('mainnet', amount, status), text);
+  no(10, st, /bigint in wei/);
+  no(parseEther('0.99'), st, /smallest deposit/);
+  no(parseEther('1') + 1n, st, /whole gwei/);
+  no(parseEther('10') + 10n ** 9n, st, /no room/);
+  no(parseEther('2'), { ...st, open: false }, /not open/);
+  no(parseEther('2'), { ...st, offered: false }, /not offered/);
+  no(parseEther('2'), { ...st, state: 'stopped' }, /have stopped the service/);
+  no(parseEther('2'), { ...st, paused: true }, /paused at the moment/);
+  assert.deepEqual([st.state, st.paused], ['open', false]);
+  const halted = await priv.getPrivateStatus('mainnet', served(infoOf({ state: 'stopped', pause: 123 })));
+  assert.deepEqual([halted.state, halted.paused], ['stopped', true]);
+  no(parseEther('2'), { ...st, deposits: { ...st.deposits, until: new Date(Date.now() - 1000) } }, /have ended/);
+});
+
+test('private: registered addresses, and the rules as the vault itself says them', async () => {
+  const s = served({ registered: { i: 3, n: 1, t: 1, pk: '0x12' } }), A = '0x' + 'AB'.repeat(20);
+  assert.equal(await priv.hasPrivateAddress('mainnet', A, s), true);
+  assert.deepEqual(s.seen, [`https://explorer.oys.bio/api/shielded/registered/${A.toLowerCase()}`]);
+  assert.equal(await priv.hasPrivateAddress('mainnet', A, served({ registered: null })), false);
+  await assert.rejects(priv.hasPrivateAddress('mainnet', '0x12', s), /[Aa]ddress/);
+  const rules = { attestors: [A], threshold: 3, maxPayments: 100, pauseBlocks: 86400, restBlocks: 201600, percent: 25, floorOys: 10000n, capOys: 50000n, minDeposit: parseEther('1'), maxHeld: parseEther('100000'), depositsUntil: BigInt(Math.floor(Date.now() / 1000) + 1000) };
+  const client = { chain: oysbio, getBalance: async () => parseEther('40000'), readContract: async (r) => { assert.equal(r.address, priv.privateVaultOf('mainnet')); return r.functionName === 'rules' ? rules : parseEther('5'); } };
+  const r = await priv.getVaultRules(client);
+  assert.deepEqual([r.held, r.room, r.threshold, r.outflowRoom], [parseEther('40000'), parseEther('60000'), 3, parseEther('5')]);
+  rules.depositsUntil = 1n;
+  assert.equal((await priv.getVaultRules(client)).room, 0n, 'nothing fits after the end');
+  await assert.rejects(priv.getVaultRules({ ...client, chain: oysbioTestnet }), /rule of the node/);
 });

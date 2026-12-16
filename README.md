@@ -143,6 +143,30 @@ collection. A listing keeps the market fee (2%) and the creator royalty of the m
 `minProceeds(listing)` gives the least the seller receives. `cancelCall` and `withdrawCall` work even while the market
 is paused.
 
+## Private transfers
+
+`@oysbio/sdk/private`: the state of [private transfers](https://docs.oys.bio/private-transactions), an optional service next to
+the chain. On the mainnet it is a trial with limits and an end date (1 June 2027), not independently audited and not offered
+in every country. Private from the public, the explorer and the validators. Not anonymous: an offline disclosure key can open
+a single transfer when the law requires it.
+
+```js
+import { createWalletClient, custom, parseEther } from 'viem';
+import { oysbio } from '@oysbio/sdk';
+import { getPrivateStatus, hasPrivateAddress, privateDepositCall, privatePageOf } from '@oysbio/sdk/private';
+
+const status = await getPrivateStatus(oysbio);          // { open, offered, vault, deposits: { until, room, ... } }
+if (!(await hasPrivateAddress(oysbio, account))) {
+  console.log('Open your private balance once first:', privatePageOf(oysbio));
+} else {
+  // an ordinary, public transaction: the coins become the private balance of the wallet that sends them
+  await wallet.sendTransaction(privateDepositCall(oysbio, parseEther('5'), status));
+}
+```
+
+Sending and withdrawing need a zero-knowledge proof and the keys of the owner. The OysBio App makes them on the owner's
+device; this SDK does not. `getVaultRules(publicClient)` reads the limits from the vault contract itself.
+
 ## Explorer API
 
 ```js

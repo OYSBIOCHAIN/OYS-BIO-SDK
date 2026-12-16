@@ -30,6 +30,8 @@ export interface OysbioContracts {
   swapFactory: `0x${string}`; swapRouter: `0x${string}`;
   /** NFT market version 2: see @oysbio/sdk/market. */
   nftMarket: `0x${string}`;
+  /** The vault of private transfers (@oysbio/sdk/private). */
+  privateVault: `0x${string}`;
   /** Multi-Send V2: see @oysbio/sdk/multisend. */
   multiSend: `0x${string}`;
 }
