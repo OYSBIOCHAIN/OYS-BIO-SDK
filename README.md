@@ -247,7 +247,8 @@ call, and timelock operations.
 Before an owner signs, show what `describeTx` (or `describeAction` for the timelock) says: `text`, and always `to` and
 `sent`, because a token call may carry native coins too. `warn` is set when a transaction changes the Safe itself. Since
 0.4.1 a typed address whose capital and small letters do not fit (a typing error) is refused instead of corrected, and a
-token counts as known only with `listed: true`.
+token counts as known only with `listed: true`. Since 0.4.2 `checkOwners` refuses such an owner address too, so a new
+Safe never gets an owner nobody holds.
 
 ## Development
 

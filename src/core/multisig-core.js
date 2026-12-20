@@ -64,6 +64,12 @@ export function checkOwners(owners, threshold) {
       errors.push(`"${a}" is not an address.`);
       continue;
     }
+    // capital and small letters that do not fit: a typing error, and a Safe with an owner nobody holds (internal review,
+    // 21 December 2026, L10; addOwner refused the same input already)
+    if (!isAddress(a)) {
+      errors.push(`${a} has a typing error: its capital and small letters do not fit. Copy it again from the source.`);
+      continue;
+    }
     const lc = a.toLowerCase();
     if (lc === zeroAddress || lc === SENTINEL) errors.push(`${a} cannot be an owner.`);
     else if (seen.has(lc)) errors.push(`${getAddress(a)} is listed twice.`);
