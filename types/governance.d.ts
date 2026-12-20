@@ -26,7 +26,10 @@ export declare const actions: {
   revokeRole(a: { timelock: string; role: string; account: string }): Action;
   call(a: { target: string; value?: bigint; data: Hex }): Action;
 };
-export declare function describeAction(action: Action, opts?: { symbol?: string; tokens?: Record<string, unknown>; names?: Record<string, string> }): any;
+/** What a timelock action does. Show `text`, `to` and `sent` (native coins the call carries). */
+export declare function describeAction(action: Action, opts?: { symbol?: string; tokens?: Record<string, { symbol: string; decimals: number; listed?: boolean }>; names?: Record<string, string> }): {
+  kind: string; text: string; to: Hex; sent: string | null; fn: Hex | null; bytes: number;
+};
 export declare function decodeTimelockTx(tx: { to: string; data: Hex }, timelock: string): any;
 export declare function operationStatus(args: { timestamp: number | bigint; now: number | bigint; cancelled?: boolean }): 'cancelled' | 'unset' | 'executed' | 'ready' | 'queued';
 export declare function timeLeft(seconds: number): string;

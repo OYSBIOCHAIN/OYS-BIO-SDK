@@ -613,3 +613,16 @@ test('private: registered addresses, and the rules as the vault itself says them
   assert.equal((await priv.getVaultRules(client)).room, 0n, 'nothing fits after the end');
   await assert.rejects(priv.getVaultRules({ ...client, chain: oysbioTestnet }), /rule of the node/);
 });
+
+test('multisig: a signer sees the coins a token call carries, calls that change the Safe, and typing errors', () => {
+  const safe = '0xb2417c46ea3b404fefafce211d9b13329f332364', token = '0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1';
+  const good = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+  const call = multisig.templates.sendToken({ token, to: good, amount: '5', decimals: 6 });
+  const d = multisig.describeTx({ safe, tx: { ...call, value: 7n * 10n ** 18n, nonce: 0 } });
+  assert.equal(d.sent, '7 OYS');
+  assert.match(d.text, /together with 7 OYS/);
+  assert.equal(d.to.toLowerCase(), token);
+  const enable = `0x610b5925${'0'.repeat(24)}${good.slice(2).toLowerCase()}`;
+  assert.match(multisig.describeTx({ safe, tx: { to: safe, value: 0n, data: enable, nonce: 0 } }).warn, /changes the Safe itself/);
+  assert.throws(() => multisig.templates.sendNative({ to: good.replace('5aA', '5AA'), amount: '1' }), /typing error/);
+});

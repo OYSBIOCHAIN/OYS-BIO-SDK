@@ -32,6 +32,15 @@ export declare const templates: {
   replaceOwner(a: { safe: string; owners: string[]; oldOwner: string; newOwner: string }): Call;
   changeThreshold(a: { safe: string; threshold: number | bigint }): Call;
 };
-export declare function describeTx(args: { safe: string; tx: SafeTx; symbol?: string; tokens?: Record<string, unknown> }): { kind: string; text: string; [k: string]: unknown };
+/** An address typed by a person, with its checksum; throws when the capital and small letters do not fit (a typing error). */
+export declare function typedAddress(v: unknown, what?: string): Hex;
+/**
+ * What a Safe transaction does, for the person who signs it. Show `text`, and always `to` and `sent`: a token call may
+ * carry native coins too. `warn` is set when the transaction changes the Safe itself in a way owners rarely mean.
+ * A token counts as known only with `listed: true` in `tokens`; otherwise its address is part of the text.
+ */
+export declare function describeTx(args: { safe: string; tx: SafeTx; symbol?: string; tokens?: Record<string, { symbol: string; decimals: number; listed?: boolean }> }): {
+  kind: string; text: string; to: Hex; sent: string | null; fn: Hex | null; bytes: number; warn: string | null;
+};
 export declare function explainSafeError(e: unknown): string | null;
 export declare function hex(n: number | bigint): Hex;
