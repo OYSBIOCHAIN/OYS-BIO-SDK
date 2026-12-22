@@ -1,8 +1,9 @@
 // @oysbio/sdk/market: the OysBio NFT market (OysBioNFTMarketV2, nft.oys.bio). Fixed-price sales of ERC-721 NFTs for the
-// native coin. Every function that changes something returns a plain call { to, value, data } for the wallet to send;
-// nothing here signs or sends.
+// native coin. Every function that changes something returns a plain call { to, value, data, chainId } for the wallet to
+// send; nothing here signs or sends. chainId binds the call to one network: a wallet signs it for that chain only.
 import { encodeFunctionData, getAddress, parseAbi } from 'viem';
-import { contractsOf } from './contracts.js';
+import { CONTRACTS, contractsOf } from './contracts.js';
+import { networkOf } from './chains.js';
 
 export const MARKET_ABI = parseAbi([
   'function list(address collection, uint256 tokenId, uint256 price, uint64 expires)',
@@ -26,6 +27,8 @@ export const MARKET_ABI = parseAbi([
 const NFT_ABI = parseAbi(['function approve(address to, uint256 tokenId)']);
 
 const id = (v) => {
+  // a number above 2^53 has already lost its last digits: another NFT would be listed or bought (SDK audit 22 Dec 2026, SD4)
+  if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new Error('tokenId above 2^53 must be a string or a bigint, not a JavaScript number');
   const n = BigInt(v);
   if (n < 0n || n >= 1n << 256n) throw new Error('tokenId must be a number from 0');
   return n;
@@ -43,7 +46,21 @@ const until = (v) => {
   if (s <= BigInt(Math.floor(Date.now() / 1000))) throw new Error('expires is in the past');
   return s;
 };
-const call = (to, abi, functionName, args = [], value = 0n) => ({ to: getAddress(to), value, data: encodeFunctionData({ abi, functionName, args }) });
+const call = (chainId, to, abi, functionName, args = [], value = 0n) => ({ to: getAddress(to), value, data: encodeFunctionData({ abi, functionName, args }), chainId });
+
+// The chain of a call: from `chain` when given, otherwise from the pinned market address. A pinned market of another network
+// than `chain` is refused (SDK audit 22 Dec 2026, SD1).
+function chainIdOf(market, chain) {
+  const m = String(market).toLowerCase();
+  const pinned = Object.keys(CONTRACTS).find((k) => CONTRACTS[k].nftMarket.toLowerCase() === m);
+  if (chain != null) {
+    const n = networkOf(chain);
+    if (pinned && pinned !== n.key) throw new Error(`market ${getAddress(market)} is the market of the ${pinned}, not of the ${n.key}`);
+    return n.id;
+  }
+  if (!pinned) throw new Error('pass chain (oysbio, oysbioTestnet, "mainnet" or "testnet"): this market is not one of the SDK');
+  return networkOf(pinned).id;
+}
 
 /** The market contract of a network, from the SDK's own list: marketOf(oysbio), marketOf('testnet'). */
 export const marketOf = (chainOrName) => contractsOf(chainOrName).nftMarket;
@@ -70,18 +87,19 @@ export function minProceeds({ price, maxFeeBps, maxRoyaltyBps }) {
 }
 
 /** Set the price (first call), then allow the market to move this one NFT (second call). Send them in this order. */
-export function listCalls({ market, collection, tokenId, price, expires }) {
+export function listCalls({ market, collection, tokenId, price, expires, chain }) {
+  const c = chainIdOf(market, chain);
   return [
-    call(market, MARKET_ABI, 'list', [getAddress(collection), id(tokenId), wei(price), until(expires)]),
-    call(collection, NFT_ABI, 'approve', [getAddress(market), id(tokenId)]),
+    call(c, market, MARKET_ABI, 'list', [getAddress(collection), id(tokenId), wei(price), until(expires)]),
+    call(c, collection, NFT_ABI, 'approve', [getAddress(market), id(tokenId)]),
   ];
 }
 
 /** Buy at exactly `price` (the price of the listing you read). The sale reverts if the price has changed since. */
-export const buyCall = ({ market, collection, tokenId, price }) => call(market, MARKET_ABI, 'buy', [getAddress(collection), id(tokenId)], wei(price));
+export const buyCall = ({ market, collection, tokenId, price, chain }) => call(chainIdOf(market, chain), market, MARKET_ABI, 'buy', [getAddress(collection), id(tokenId)], wei(price));
 
 /** Take an NFT off sale. Works while the market is paused. */
-export const cancelCall = ({ market, collection, tokenId }) => call(market, MARKET_ABI, 'cancel', [getAddress(collection), id(tokenId)]);
+export const cancelCall = ({ market, collection, tokenId, chain }) => call(chainIdOf(market, chain), market, MARKET_ABI, 'cancel', [getAddress(collection), id(tokenId)]);
 
 /** Collect payments that could not be sent to you directly (credits(you) is above 0). */
-export const withdrawCall = ({ market }) => call(market, MARKET_ABI, 'withdraw');
+export const withdrawCall = ({ market, chain }) => call(chainIdOf(market, chain), market, MARKET_ABI, 'withdraw');

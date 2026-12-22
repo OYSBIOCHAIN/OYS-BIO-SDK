@@ -1,8 +1,8 @@
 import { networkOf } from './chains.js';
 
 // The OysBio contracts an application talks to, as listed on https://oys.bio/contracts (16 December 2026). Pinned here,
-// so a program does not have to trust an address it got from an API. Contracts of the Safe multisig are in
-// @oysbio/sdk/multisig; contracts that exist at the same address on every chain are in the README.
+// so a program does not have to trust an address it got from an API. The Safe 1.4.1 contracts are in SAFE_CONTRACTS below;
+// contracts that exist at the same address on every chain are in the README.
 export const CONTRACTS = {
   mainnet: {
     woys: '0x1D67eE9FAbD68cC2a9968073f8c2544cDe8A3643',
@@ -25,4 +25,24 @@ export const CONTRACTS = {
 /** The OysBio contracts of a network: contractsOf('mainnet'), contractsOf(oysbio) or contractsOf(69797). */
 export function contractsOf(chainOrName) {
   return { ...CONTRACTS[networkOf(chainOrName).key] };
+}
+
+// The Safe 1.4.1 contracts the OysBio multisig pages use (@oysbio/sdk/multisig): the singleton (SafeL2), the proxy factory and
+// the fallback handler. On the mainnet they are at the usual Safe addresses; the testnet has its own (SDK audit 22 Dec 2026, SD7).
+export const SAFE_CONTRACTS = {
+  mainnet: {
+    singleton: '0x29fcB43b46531BcA003ddC8FCB67FFE91900C762',
+    factory: '0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67',
+    fallbackHandler: '0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99',
+  },
+  testnet: {
+    singleton: '0x1BEe241082e1861d933509015A629fd4e818FA3f',
+    factory: '0x31fc3FD8888fb7eC3E47bA27aB627FB2430E964C',
+    fallbackHandler: '0x233C8aED015d5dC5D2E3DF368e236Fe26AA43a88',
+  },
+};
+
+/** The Safe contracts of a network, for createSafeCall / predictSafeAddress: safeContractsOf('mainnet'), safeContractsOf(oysbio). */
+export function safeContractsOf(chainOrName) {
+  return { ...SAFE_CONTRACTS[networkOf(chainOrName).key] };
 }

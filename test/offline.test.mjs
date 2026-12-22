@@ -497,9 +497,9 @@ test('CLI offline: chain parameters, help, a bad network ends with a message (no
   const faucet = run('faucet', '0x' + '11'.repeat(20), '--network', 'mainnet');
   assert.equal(faucet.status, 1);
   assert.match(faucet.stderr, /testnet only/);
-  const verify = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'oysbio.mjs'), 'verify', '0x' + '11'.repeat(20), 'src/Box.sol:Box'], { encoding: 'utf8', env: { ...process.env, OYSBIO_PRIVATE_KEY: '', PRIVATE_KEY: '' } });
+  const verify = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'oysbio.mjs'), 'verify', '0x' + '11'.repeat(20), 'src/Box.sol:Box'], { encoding: 'utf8', env: { ...process.env, OYSBIO_VERIFY_KEY: '', OYSBIO_PRIVATE_KEY: '', PRIVATE_KEY: '' } });
   assert.equal(verify.status, 1);
-  assert.match(verify.stderr, /Set OYSBIO_PRIVATE_KEY/);
+  assert.match(verify.stderr, /Set OYSBIO_VERIFY_KEY/);
 });
 
 test('prices: getPrices / getPrice call the OysBio RPC price methods with clean params (5 Dec 2026)', async () => {
@@ -603,7 +603,7 @@ test('private: the state of the service in wei and dates; another vault or anoth
 
 test('private: a deposit is a plain transfer to the vault, and one that would be refused or lost is not made', async () => {
   const st = await priv.getPrivateStatus('mainnet', served(infoOf()));
-  assert.deepEqual(priv.privateDepositCall('mainnet', parseEther('10'), st), { to: priv.privateVaultOf('mainnet'), value: parseEther('10'), data: '0x' });
+  assert.deepEqual(priv.privateDepositCall('mainnet', parseEther('10'), st), { to: priv.privateVaultOf('mainnet'), value: parseEther('10'), data: '0x', chainId: 69797 });
   assert.deepEqual(priv.privateDepositCall('testnet', parseEther('1')).to, priv.privateVaultOf('testnet'));
   const no = (amount, status, text) => assert.throws(() => priv.privateDepositCall('mainnet', amount, status), text);
   no(10, st, /bigint in wei/);
@@ -662,4 +662,188 @@ test('finality: isSafe gives no false Safe when the gateway answers from differe
   assert.equal(await isSafe(mixed(['0xb1', '0xb1'], [99, 101]), ok), false, 'not Safe yet');
   assert.equal(await isSafe({ request: async ({ params }) => (params[0] === 'safe' ? { number: '0x64', hash: '0xb1', timestamp: '0x1' } : { hash: '0xb1' }) }, ok), true, 'the Safe block is the receipt block');
   assert.equal(await isSafe({ request: async ({ params }) => (params[0] === 'safe' ? { number: '0x64', hash: '0xzz', timestamp: '0x1' } : { hash: '0xb1' }) }, ok), false, 'the Safe block at that height is another block');
+});
+
+// ---- SDK audit 22 Dec 2026 (SD1-SD13), fixed in 0.4.5 ----
+
+test('SD1: every market and deposit call carries the chain id; the chain comes from the pinned market or from chain', () => {
+  const C = '0x' + 'ab'.repeat(20);
+  const main = market.marketOf(oysbio), tm = market.marketOf('testnet');
+  for (const c of market.listCalls({ market: main, collection: C, tokenId: 1, price: 1n })) assert.equal(c.chainId, 69797);
+  assert.equal(market.buyCall({ market: tm, collection: C, tokenId: 1, price: 1n }).chainId, 69798);
+  assert.equal(market.cancelCall({ market: main, collection: C, tokenId: 1, chain: oysbio }).chainId, 69797);
+  assert.equal(market.withdrawCall({ market: tm, chain: 'testnet' }).chainId, 69798);
+  assert.throws(() => market.buyCall({ market: main, collection: C, tokenId: 1, price: 1n, chain: oysbioTestnet }), /market of the mainnet/);
+  const own = '0x' + 'cd'.repeat(20);
+  assert.throws(() => market.withdrawCall({ market: own }), /pass chain/);
+  assert.equal(market.withdrawCall({ market: own, chain: 69798 }).chainId, 69798);
+  assert.equal(priv.privateDepositCall('testnet', parseEther('1')).chainId, 69798);
+  assert.equal(priv.privateDepositCall(oysbio, parseEther('1')).chainId, 69797);
+});
+
+test('SD1: the shared builders take chainId; callFor with contract is a whole call', () => {
+  const A = '0x' + '11'.repeat(20), B = '0x' + '22'.repeat(20);
+  const rows = multisend.checkRows(multisend.parseList(`${A},1\n${B},2`), { mode: 'variable', decimals: 18 }).rows;
+  const ms = sdk.contractsOf(oysbio).multiSend;
+  const c = multisend.callFor({ native: true, mode: 'variable', rows, start: 0, end: 2, batchId: '0x' + '00'.repeat(32), contract: ms.toLowerCase(), chainId: 69797 });
+  assert.equal(c.to, ms);
+  assert.equal(c.chainId, 69797);
+  assert.equal(c.value, parseEther('3'));
+  const plain = multisend.callFor({ native: true, mode: 'variable', rows, start: 0, end: 2, batchId: '0x' + '00'.repeat(32) });
+  assert.equal('chainId' in plain || 'to' in plain, false, 'without them the result is as before');
+  assert.throws(() => multisend.callFor({ native: true, mode: 'variable', rows, start: 0, end: 2, batchId: '0x' + '00'.repeat(32), chainId: -1 }), /chain id/);
+  const safe = sdk.safeContractsOf(oysbio);
+  const created = multisig.createSafeCall({ ...safe, owners: [A], threshold: 1, saltNonce: 1, chainId: 69797 });
+  assert.equal(created.chainId, 69797);
+  assert.equal(created.to, safe.factory);
+  const tx = { ...multisig.templates.sendNative({ to: B, amount: '1' }), nonce: 0n };
+  assert.equal(multisig.execCall({ safe: A, tx, signatures: '0x', chainId: 69798 }).chainId, 69798);
+  assert.equal('chainId' in multisig.execCall({ safe: A, tx, signatures: '0x' }), false);
+  const action = governance.actions.sendNative({ to: B, amount: '1' });
+  const salt = governance.saltOf('x');
+  assert.equal(governance.scheduleTx({ timelock: A, action, salt, chainId: 69797 }).chainId, 69797);
+  assert.equal(governance.executeTx({ timelock: A, action, salt, chainId: 69797 }).chainId, 69797);
+  assert.equal(governance.cancelTx({ timelock: A, id: '0x' + '00'.repeat(32), chainId: 69797 }).chainId, 69797);
+});
+
+test('SD1: preflight refuses a node of another chain and a contract call to an address without code', async () => {
+  const client = (chainId, code) => ({ getChainId: async () => chainId, getCode: async () => code });
+  const call = market.withdrawCall({ market: market.marketOf(oysbio) });
+  assert.deepEqual(await sdk.preflight(client(69797, '0x60806040'), call), { chainId: 69797, hasCode: true });
+  await assert.rejects(sdk.preflight(client(69798, '0x60806040'), call), /node answers for chain 69798: send nothing/);
+  await assert.rejects(sdk.preflight(client(69797, '0x'), call), /holds no contract/);
+  // a plain payment to a person needs no code; the testnet vault is a rule of the node and has none
+  const pay = { to: '0x' + '33'.repeat(20), value: 1n, data: '0x', chainId: 69797 };
+  assert.equal((await sdk.preflight(client(69797, '0x'), pay)).hasCode, false);
+  assert.equal((await sdk.preflight(client(69798, undefined), priv.privateDepositCall('testnet', parseEther('1')))).hasCode, false);
+  await assert.rejects(sdk.preflight(client(69797, '0x'), pay, { expectCode: true }), /holds no contract/);
+  // the pinned mainnet vault is a contract: a deposit to it on a node without that code is refused
+  await assert.rejects(sdk.preflight(client(69797, '0x'), priv.privateDepositCall('mainnet', parseEther('1'))), /holds no contract/);
+  await assert.rejects(sdk.preflight(client(69797, '0x'), {}), /no "to"/);
+});
+
+test('SD2: decimals are required and must be a whole number; the helpers no longer round "1.5" to 2', () => {
+  const T = '0x' + '44'.repeat(20), R = '0x' + '55'.repeat(20);
+  assert.throws(() => multisend.toUnits('1.5'), /decimals must be a whole number/);
+  assert.throws(() => multisend.toUnits('1.5', '6'), /decimals must be a whole number/);
+  assert.throws(() => multisend.toUnits('1', 78), /decimals/);
+  assert.equal(multisend.toUnits('1.5', 6).value, 1_500_000n);
+  assert.equal(multisend.toUnits('1.5', 0).error, 'At most 0 decimals');
+  assert.throws(() => multisend.checkRows([], { mode: 'variable' }), /decimals/);
+  assert.throws(() => multisend.mergeDuplicates([], { mode: 'variable' }), /decimals/);
+  assert.throws(() => multisig.templates.sendToken({ token: T, to: R, amount: '1.5' }), /decimals/);
+  assert.throws(() => governance.actions.sendToken({ token: T, to: R, amount: '1.5' }), /decimals/);
+  assert.throws(() => multisig.templates.sendToken({ token: T, to: R, amount: '1.5', decimals: 0 }), /more than 0 decimals/);
+  assert.throws(() => multisig.templates.sendToken({ token: T, to: R, amount: '1.0000001', decimals: 6 }), /more than 6 decimals/);
+  const amountOf = (c) => decodeFunctionData({ abi: multisig.ERC20_ABI, data: c.data }).args[1];
+  assert.equal(amountOf(multisig.templates.sendToken({ token: T, to: R, amount: '1.5', decimals: 6 })), 1_500_000n);
+  assert.equal(amountOf(multisig.templates.sendToken({ token: T, to: R, amount: '1.5', decimals: '6' })), 1_500_000n, 'a digit string as before in governance');
+  const g = governance.actions.sendToken({ token: T, to: R, amount: '2.25', decimals: 6 });
+  assert.equal(amountOf({ data: g.data }), 2_250_000n);
+});
+
+test('SD3: amounts are strings, whole numbers or bigints; a JavaScript number with decimals is refused', () => {
+  const R = '0x' + '55'.repeat(20);
+  for (const send of [multisig.templates.sendNative, governance.actions.sendNative]) {
+    const v = (amount) => send({ to: R, amount }).value;
+    assert.equal(v('0.3'), 300_000_000_000_000_000n);
+    assert.equal(v(5), parseEther('5'));
+    assert.equal(v(5n), parseEther('5'), 'a bigint counts whole coins, as before');
+    assert.equal(v('.5'), parseEther('0.5'));
+    assert.throws(() => v(0.1 + 0.2), /not exact/);
+    assert.throws(() => v(123456789.123456789), /not exact/);
+    assert.throws(() => v(1e21), /not exact/);
+    assert.throws(() => v('1e21'), /a number like 12.5/);
+    assert.throws(() => v('-1'), /a number like 12.5/);
+    assert.throws(() => v('1,5'), /a number like 12.5/);
+    assert.throws(() => v('0.0000000000000000001'), /more than 18 decimals/);
+  }
+});
+
+test('SD4: a token ID above 2^53 as a JavaScript number is refused; as a string or bigint it is exact', () => {
+  const C = '0x' + 'ab'.repeat(20), m = market.marketOf(oysbio);
+  assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 2 ** 53 + 2, price: 1n }), /above 2\^53/);
+  assert.throws(() => market.listCalls({ market: m, collection: C, tokenId: 1.5, price: 1n }), /above 2\^53/);
+  const big = '123456789012345678901234567890';
+  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.cancelCall({ market: m, collection: C, tokenId: big }).data }).args[1], BigInt(big));
+  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.cancelCall({ market: m, collection: C, tokenId: BigInt(big) }).data }).args[1], BigInt(big));
+  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.cancelCall({ market: m, collection: C, tokenId: Number.MAX_SAFE_INTEGER }).data }).args[1], BigInt(Number.MAX_SAFE_INTEGER));
+});
+
+test('SD5: approvals and transferFrom are named, with a warning, in describeTx and describeAction', async () => {
+  const { encodeFunctionData, maxUint256 } = await import('viem');
+  const SAFE = '0x' + '66'.repeat(20), T = '0x' + '77'.repeat(20), SP = '0x' + '88'.repeat(20);
+  const enc = (functionName, args) => encodeFunctionData({ abi: multisig.ERC20_ABI, functionName, args });
+  const tokens = { [T]: { symbol: 'USDC', decimals: 6, listed: true } };
+  const tx = (data) => ({ safe: SAFE, tx: { to: T, value: 0n, data, nonce: 1 }, tokens });
+  const unlimited = multisig.describeTx(tx(enc('approve', [SP, maxUint256])));
+  assert.equal(unlimited.kind, 'approval');
+  assert.match(unlimited.text, /unlimited amount of USDC/);
+  assert.match(unlimited.warn, /Unlimited approval/);
+  const some = multisig.describeTx(tx(enc('approve', [SP, 5_000_000n])));
+  assert.match(some.text, /up to 5 USDC/);
+  assert.match(some.warn, /without any further signature/);
+  assert.equal(multisig.describeTx(tx(enc('approve', [SP, 0n]))).warn, null, 'removing an allowance is no risk');
+  assert.match(multisig.describeTx(tx(enc('increaseAllowance', [SP, 1_000_000n]))).text, /1 USDC more/);
+  const all = multisig.describeTx(tx(enc('setApprovalForAll', [SP, true])));
+  assert.match(all.text, /every NFT/);
+  assert.match(all.warn, /every NFT/);
+  assert.equal(multisig.describeTx(tx(enc('setApprovalForAll', [SP, false]))).warn, null);
+  assert.match(multisig.describeTx(tx(enc('transferFrom', [SAFE, SP, 2_000_000n]))).text, /Move 2 USDC from/);
+  assert.match(multisig.describeTx({ safe: SAFE, tx: { to: T, value: 0n, data: enc('approve', [SP, 7n]), nonce: 1 } }).text, /7 units \(or NFT #7\)/, 'an unknown token is named by its address');
+  const ga = governance.describeAction({ target: T, data: enc('approve', [SP, maxUint256]) }, { tokens, names: { [SP]: 'Router' } });
+  assert.equal(ga.kind, 'approval');
+  assert.match(ga.text, /Allow Router/);
+  assert.match(ga.warn, /Unlimited approval/);
+  assert.equal(governance.describeAction({ target: T, data: '0x' }).warn, null);
+});
+
+test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
+  assert.equal(PKG.version, '0.4.5');
+  assert.equal(PKG.peerDependencies.viem, '^2.58.10');
+  assert.ok(PKG.files.includes('CHANGELOG.md'));
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.5/);
+});
+
+test('SD7: the Safe contracts are pinned per network, as copies', () => {
+  assert.deepEqual(Object.keys(sdk.safeContractsOf('mainnet')).sort(), ['factory', 'fallbackHandler', 'singleton']);
+  assert.equal(sdk.safeContractsOf(oysbio).factory, '0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67');
+  assert.equal(sdk.safeContractsOf(69798).singleton, '0x1BEe241082e1861d933509015A629fd4e818FA3f');
+  const c = sdk.safeContractsOf('testnet');
+  c.factory = 'changed';
+  assert.notEqual(sdk.SAFE_CONTRACTS.testnet.factory, 'changed');
+  assert.throws(() => sdk.safeContractsOf(1), /not an OysBio network/);
+});
+
+test('SD9: the declarations name the new fields and functions', () => {
+  const t = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+  assert.match(t('types/private.d.ts'), /state: 'open' \| 'waiting' \| 'paused' \| 'stopped' \| null/);
+  assert.match(t('types/private.d.ts'), /paused: boolean/);
+  assert.match(t('types/private.d.ts'), /chainId: number/);
+  assert.match(t('types/market.d.ts'), /chainId: number/);
+  assert.match(t('index.d.ts'), /declare function preflight/);
+  assert.match(t('index.d.ts'), /declare function safeContractsOf/);
+  assert.doesNotMatch(t('index.d.ts'), /Defaults to OYSBIO_API_KEY\./);
+  assert.match(t('types/governance.d.ts'), /attachValue\?: boolean/);
+});
+
+test('SD11: the CLI reads OYSBIO_VERIFY_KEY; the old names still work with a deprecation warning', () => {
+  const run = (env) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'oysbio.mjs'), 'verify', '0x' + '11'.repeat(20), 'src/Box.sol:Box', '--build-info', path.join(HERE, 'no-such-dir'), '--explorer', 'http://127.0.0.1:9'],
+    { encoding: 'utf8', env: { ...process.env, OYSBIO_VERIFY_KEY: '', OYSBIO_PRIVATE_KEY: '', PRIVATE_KEY: '', ...env } });
+  const key = generatePrivateKey();
+  const fresh = run({ OYSBIO_VERIFY_KEY: key });
+  assert.doesNotMatch(fresh.stderr, /deprecated/);
+  assert.doesNotMatch(fresh.stderr, /Set OYSBIO_VERIFY_KEY/);
+  const old = run({ PRIVATE_KEY: key });
+  assert.match(old.stderr, /reading the key from PRIVATE_KEY is deprecated/);
+  assert.match(run({ OYSBIO_PRIVATE_KEY: key }).stderr, /OYSBIO_PRIVATE_KEY is deprecated/);
+  assert.equal(fresh.stderr.includes(key.slice(2)), false, 'the key is never printed');
+});
+
+test('SD12: executeTx attaches the coins of the action only when asked', () => {
+  const A = '0x' + '11'.repeat(20), B = '0x' + '22'.repeat(20);
+  const action = governance.actions.sendNative({ to: B, amount: '3' });
+  const salt = governance.saltOf('pay');
+  assert.equal(governance.executeTx({ timelock: A, action, salt }).value, 0n);
+  assert.equal(governance.executeTx({ timelock: A, action, salt, attachValue: true }).value, parseEther('3'));
 });

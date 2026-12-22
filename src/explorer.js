@@ -18,7 +18,9 @@ const seg = (v) => {
 };
 const json = (v) => JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x));
 
-// The session cookie the explorer sets at sign-in (Node; a browser keeps cookies itself).
+// The session cookie the explorer sets at sign-in (Node; a browser keeps cookies itself). When no cookie is named oys_session
+// the first cookie of the answer is kept and sent back to this explorer only (never to another host): an explorer you run
+// yourself behind a proxy that adds its own cookies should keep the name oys_session (SDK audit 22 Dec 2026, SD10).
 function sessionCookie(headers) {
   const all = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [headers.get('set-cookie')].filter(Boolean);
   const pick = all.find((c) => /^oys_session/.test(c)) || all[0];

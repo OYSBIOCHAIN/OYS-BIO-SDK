@@ -29,4 +29,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci
+      - name: Shared code and pinned addresses (src/core = explorer copy, contracts = registry snapshot)
+        run: node --test test/sync.test.mjs
       - run: npm test

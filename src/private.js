@@ -54,7 +54,11 @@ export async function getPrivateStatus(chainOrName, opts) {
   };
 }
 
-/** Can this address be paid privately, and does a deposit from it become a private balance? True once its owner has opened the page. */
+/**
+ * Can this address be paid privately, and does a deposit from it become a private balance? True once its owner has opened the page.
+ * Privacy note: the question goes to the explorer of the network (or explorerUrl) with the address in the path, so that server
+ * learns which address you look up, together with your IP address. Ask only about addresses you are about to pay or deposit from.
+ */
 export async function hasPrivateAddress(chainOrName, address, opts) {
   return (await ask(chainOrName, `/registered/${getAddress(address).toLowerCase()}`, opts)).registered != null;
 }
@@ -73,7 +77,7 @@ export async function getVaultRules(client) {
 }
 
 /**
- * The deposit of a wallet as a plain call { to, value, data } to send: the coins become the private balance of the address that sends them, so
+ * The deposit of a wallet as a plain call { to, value, data, chainId } to send (chainId: the wallet signs it for this network only): the coins become the private balance of the address that sends them, so
  * check hasPrivateAddress(sender) first and send it from a wallet with a key, never from an exchange or a contract. Public on the chain, with
  * its amount. status: the answer of getPrivateStatus, so that a deposit the vault would refuse is refused here.
  */
@@ -90,5 +94,5 @@ export function privateDepositCall(chainOrName, amount, status) {
     if (d && d.until.getTime() <= Date.now()) throw new Error('deposits have ended');
     if (d && d.room !== null && amount > d.room) throw new Error('the vault has no room for this amount');
   }
-  return { to: getAddress(privateVaultOf(chainOrName)), value: amount, data: '0x' };
+  return { to: getAddress(privateVaultOf(chainOrName)), value: amount, data: '0x', chainId: networkOf(chainOrName).id };
 }

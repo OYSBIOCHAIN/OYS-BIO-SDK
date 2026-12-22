@@ -12,12 +12,13 @@ export declare const OPERATION_STATE: readonly string[];
 export declare function saltOf(text: string): Hex;
 export declare function operationId(args: { target: string; value?: bigint; data?: Hex; predecessor?: Hex; salt?: Hex }): Hex;
 export declare function batchOperationId(args: { targets: string[]; values: bigint[]; payloads: Hex[]; predecessor?: Hex; salt?: Hex }): Hex;
-export declare function scheduleTx(args: { timelock: string; action: Action; predecessor?: Hex; salt: Hex; delay?: number | bigint }): Call & { id: Hex };
-export declare function executeTx(args: { timelock: string; action: Action; predecessor?: Hex; salt: Hex }): Call;
-export declare function cancelTx(args: { timelock: string; id: Hex }): Call;
+export declare function scheduleTx(args: { timelock: string; action: Action; predecessor?: Hex; salt: Hex; delay?: number | bigint; chainId?: number }): Call & { id: Hex; chainId?: number };
+/** attachValue: send action.value with the call (otherwise the timelock pays it from its own balance). */
+export declare function executeTx(args: { timelock: string; action: Action; predecessor?: Hex; salt: Hex; attachValue?: boolean; chainId?: number }): Call & { chainId?: number };
+export declare function cancelTx(args: { timelock: string; id: Hex; chainId?: number }): Call & { chainId?: number };
 export declare const actions: {
-  sendNative(a: { to: string; amount: string | number }): Action;
-  sendToken(a: { token: string; to: string; amount: string | number; decimals: number }): Action;
+  sendNative(a: { to: string; amount: string | number | bigint }): Action;
+  sendToken(a: { token: string; to: string; amount: string | number | bigint; decimals: number | string }): Action;
   pause(a: { contract: string }): Action;
   unpause(a: { contract: string }): Action;
   setGuardian(a: { contract: string; guardian: string }): Action;
@@ -26,9 +27,9 @@ export declare const actions: {
   revokeRole(a: { timelock: string; role: string; account: string }): Action;
   call(a: { target: string; value?: bigint; data: Hex }): Action;
 };
-/** What a timelock action does. Show `text`, `to` and `sent` (native coins the call carries). */
+/** What a timelock action does. Show `text`, `to` and `sent` (native coins the call carries), and `warn` in red when set (approvals). */
 export declare function describeAction(action: Action, opts?: { symbol?: string; tokens?: Record<string, { symbol: string; decimals: number; listed?: boolean }>; names?: Record<string, string> }): {
-  kind: string; text: string; to: Hex; sent: string | null; fn: Hex | null; bytes: number;
+  kind: string; text: string; to: Hex; sent: string | null; fn: Hex | null; bytes: number; warn: string | null;
 };
 export declare function decodeTimelockTx(tx: { to: string; data: Hex }, timelock: string): any;
 export declare function operationStatus(args: { timestamp: number | bigint; now: number | bigint; cancelled?: boolean }): 'cancelled' | 'unset' | 'executed' | 'ready' | 'queued';

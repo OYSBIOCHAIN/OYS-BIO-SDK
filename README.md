@@ -36,7 +36,7 @@ npm install @oysbio/sdk viem
 ```
 
 > [!NOTE]
-> Use viem 2.58.10 or later. Earlier releases bring `ws` 8.21.0, which has a published advisory; with one of those,
+> Use viem 2.58.10 or later (since 0.4.5 the peer range asks for it). Earlier releases bring `ws` 8.21.0, which has a published advisory; with one of those,
 > add `"overrides": { "ws": "8.23.1" }` to your own `package.json`.
 
 ## Quick start
@@ -82,9 +82,29 @@ EntryPoints v0.6, v0.7 and v0.8.
 The addresses of the OysBio contracts are pinned in the SDK, so you need not trust an address from an API:
 
 ```js
-import { contractsOf, oysbio } from '@oysbio/sdk';
+import { contractsOf, safeContractsOf, oysbio } from '@oysbio/sdk';
 
 const { woys, swapFactory, swapRouter, nftMarket, multiSend } = contractsOf(oysbio);
+const { singleton, factory, fallbackHandler } = safeContractsOf(oysbio);   // Safe 1.4.1, for @oysbio/sdk/multisig
+```
+
+## Sending calls
+
+The SDK builds plain calls and never signs. The calls of `/market` and `/private` carry `chainId`, and the Multi-Send,
+multisig and governance builders add it when you pass `chainId`: a wallet signs such a call for that chain only, and a node
+of another chain refuses it. Create the wallet client with the chain too, and check the node
+before the first send with `preflight`: it compares `eth_chainId` with the call and checks that a contract call goes to
+an address that holds code.
+
+```js
+import { createWalletClient, createPublicClient, custom, http } from 'viem';
+import { oysbio, preflight } from '@oysbio/sdk';
+
+const client = createPublicClient({ chain: oysbio, transport: http() });
+const wallet = createWalletClient({ chain: oysbio, transport: custom(window.ethereum) });
+
+await preflight(client, call);                 // throws on another chain, or on a contract address without code
+await wallet.sendTransaction({ account, ...call });
 ```
 
 ## Finality
@@ -120,7 +140,8 @@ Market prices come from CoinGecko, or from Coinbase and Binance when CoinGecko i
 ## NFT market
 
 Fixed-price sales of ERC-721 NFTs for the coin of the network, as on [nft.oys.bio](https://nft.oys.bio). The SDK builds
-plain calls (`{ to, value, data }`); your wallet signs and sends them.
+plain calls (`{ to, value, data, chainId }`); your wallet signs and sends them. The chain comes from the pinned market
+address, or pass `chain` (a market that is not pinned in the SDK needs it).
 
 ```js
 import { marketOf, getListing, listCalls, buyCall, minProceeds } from '@oysbio/sdk/market';
@@ -129,19 +150,19 @@ import { parseEther } from 'viem';
 const market = marketOf(oysbio);
 
 // sell: set the price first, then allow the market to move this one NFT
-for (const c of listCalls({ market, collection, tokenId: 7, price: parseEther('12.5') })) {
+for (const c of listCalls({ market, collection, tokenId: 7, price: parseEther('12.5'), chain: oysbio })) {
   await waitForSafe(client, { hash: await wallet.sendTransaction(c) });
 }
 
 // buy: read the listing, then pay exactly its price
 const listing = await getListing(client, { collection, tokenId: 7 });   // { seller, price, expires, maxFeeBps, maxRoyaltyBps, live } or null
-if (listing?.live) await wallet.sendTransaction(buyCall({ market, collection, tokenId: 7, price: listing.price }));
+if (listing?.live) await wallet.sendTransaction(buyCall({ market, collection, tokenId: 7, price: listing.price, chain: oysbio }));
 ```
 
 The NFT stays with the seller until it is sold. Only an approval of that single NFT counts, not one for the whole
 collection. A listing keeps the market fee (2%) and the creator royalty of the moment it was made, and
 `minProceeds(listing)` gives the least the seller receives. `cancelCall` and `withdrawCall` work even while the market
-is paused.
+is paused. A token ID above 2^53 must be a string or a bigint: a JavaScript number that large has already lost digits.
 
 ## Private transfers
 
@@ -155,7 +176,8 @@ import { createWalletClient, custom, parseEther } from 'viem';
 import { oysbio } from '@oysbio/sdk';
 import { getPrivateStatus, hasPrivateAddress, privateDepositCall, privatePageOf } from '@oysbio/sdk/private';
 
-const status = await getPrivateStatus(oysbio);          // { open, offered, vault, deposits: { until, room, ... } }
+const wallet = createWalletClient({ chain: oysbio, transport: custom(window.ethereum) });
+const status = await getPrivateStatus(oysbio);          // { open, offered, state, paused, vault, deposits: { until, room, ... } }
 if (!(await hasPrivateAddress(oysbio, account))) {
   console.log('Open your private balance once first:', privatePageOf(oysbio));
 } else {
@@ -165,7 +187,9 @@ if (!(await hasPrivateAddress(oysbio, account))) {
 ```
 
 Sending and withdrawing need a zero-knowledge proof and the keys of the owner. The OysBio App makes them on the owner's
-device; this SDK does not. `getVaultRules(publicClient)` reads the limits from the vault contract itself.
+device; this SDK does not. `getVaultRules(publicClient)` reads the limits from the vault contract itself. `hasPrivateAddress`
+asks the explorer about the address, so that server sees which address you look up: ask only about addresses you are about
+to use.
 
 ## Explorer API
 
@@ -189,6 +213,10 @@ Without a key, programs may make 2 requests per second per IP; with an API key (
 environment variable, which is sent only to https addresses on oys.bio) 10. `POST` requests are accepted from servers and from the explorer itself, not from browsers on
 other sites.
 
+After `signIn` the client keeps the session cookie and sends it back to this explorer only. It looks for the cookie
+`oys_session` and otherwise keeps the first cookie of the answer: an explorer you run behind a proxy that sets its own
+cookies should keep that name.
+
 ## Wallets
 
 ```js
@@ -209,7 +237,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 
 await verifyContract({
   explorer: createExplorerClient({ chain: oysbioTestnet }),
-  account: privateKeyToAccount(process.env.PRIVATE_KEY),   // only signs in (EIP-4361); sends nothing
+  account: privateKeyToAccount(process.env.OYSBIO_VERIFY_KEY),   // a fresh key that holds nothing: it only signs in (EIP-4361)
   address: '0x…', contract: 'src/MyToken.sol:MyToken', buildInfoDir: 'out/build-info',
 });
 ```
@@ -229,8 +257,8 @@ npx oysbio version
 ```
 
 Options: `--network mainnet|testnet` (default `testnet`), `--rpc <url>`, `--explorer <explorer root>`; or
-`OYSBIO_NETWORK`, `OYSBIO_RPC_URL`, `OYSBIO_EXPLORER_URL`. `verify` reads the key from `OYSBIO_PRIVATE_KEY` or
-`PRIVATE_KEY`.
+`OYSBIO_NETWORK`, `OYSBIO_RPC_URL`, `OYSBIO_EXPLORER_URL`. `verify` reads the key from `OYSBIO_VERIFY_KEY`; use a fresh
+key that holds nothing, because it only signs in. `OYSBIO_PRIVATE_KEY` and `PRIVATE_KEY` still work with a warning until 0.5.
 
 ## Multi-Send, multisig and governance
 
@@ -250,6 +278,14 @@ Before an owner signs, show what `describeTx` (or `describeAction` for the timel
 token counts as known only with `listed: true`. Since 0.4.2 `checkOwners` refuses such an owner address too, so a new
 Safe never gets an owner nobody holds.
 
+Since 0.4.5 token helpers need the token's `decimals` (read `decimals()`), and amounts are strings such as `"12.5"`,
+whole numbers or bigints of whole coins: a JavaScript number with decimals, or more decimals than the token has, is
+refused instead of rounded. `describeTx` and `describeAction` name approvals (`approve`, `increaseAllowance`,
+`setApprovalForAll`) and `transferFrom`, with a `warn` for every approval and a stronger one for an unlimited approval.
+`callFor` (with `contract`), `createSafeCall`, `execCall`, `scheduleTx`, `executeTx` and `cancelTx` take `chainId`.
+`executeTx({ attachValue: true })` sends the coins of the action with the call, for a timelock that holds none.
+All changes are in [CHANGELOG.md](CHANGELOG.md).
+
 0.4.3 (fixes from an internal review): `waitForSafe` throws when the transaction reverted after a reorg instead of reporting it; `isSafe` checks the receipt block and the Safe block twice and answers false when servers disagree
 as safe; the Multi-Send helpers refuse a row that did not pass the check, an empty batch and a gas estimate that is not a
 valid number, and a row with an extra numeric column (for example a decimal comma) is an error, not a warning.
@@ -258,7 +294,8 @@ valid number, and a row with an extra numeric column (for example a decimal comm
 
 ```bash
 npm ci
-npm test        # offline tests: chains, explorer client, finality, verification, CLI and the shared modules; no network
+npm test        # offline tests: chains, explorer client, finality, verification, CLI, the shared modules, and a check that
+                # src/core and the pinned addresses match test/core-manifest.json and test/pinned-addresses.json; no network
 ```
 
 | Path | Content |

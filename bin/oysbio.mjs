@@ -6,7 +6,7 @@
 //   oysbio safe-block [--network testnet]                        newest final (Safe) block
 //   oysbio wait-safe <txhash> [--network testnet]                waits until the transaction is final
 //   oysbio verify  <address> <src/File.sol:Contract> [--build-info out/build-info] [--network testnet]
-//                  key from OYSBIO_PRIVATE_KEY or PRIVATE_KEY (any key works; it only signs in)
+//                  key from OYSBIO_VERIFY_KEY (any key works; it only signs in: use a fresh key that holds nothing)
 //   oysbio version
 // Endpoints: --rpc <url> and --explorer <explorer root, e.g. http://127.0.0.1:4000>, or
 // OYSBIO_RPC_URL / OYSBIO_EXPLORER_URL. Defaults: the public endpoints of the network.
@@ -56,8 +56,11 @@ try {
     } else if (cmd === 'verify') {
       const [address, contract] = rest;
       if (!address || !contract) throw new Error('usage: oysbio verify <address> <src/File.sol:Contract> [--build-info out/build-info]');
-      const key = (process.env.OYSBIO_PRIVATE_KEY || process.env.PRIVATE_KEY || '').trim();
-      if (!key) throw new Error('Set OYSBIO_PRIVATE_KEY (or PRIVATE_KEY): the key only signs in to the explorer, it sends nothing.');
+      // a dedicated name, so that a deploy key in PRIVATE_KEY is not picked up by accident (SDK audit 22 Dec 2026, SD11)
+      const name = ['OYSBIO_VERIFY_KEY', 'OYSBIO_PRIVATE_KEY', 'PRIVATE_KEY'].find((k) => (process.env[k] || '').trim());
+      if (!name) throw new Error('Set OYSBIO_VERIFY_KEY to a fresh key that holds nothing: it only signs in to the explorer, it sends nothing.');
+      if (name !== 'OYSBIO_VERIFY_KEY') console.error(`oysbio: reading the key from ${name} is deprecated and stops in 0.5; set OYSBIO_VERIFY_KEY to a fresh key that holds nothing.`);
+      const key = process.env[name].trim();
       const account = privateKeyToAccount(key.startsWith('0x') ? key : `0x${key}`);
       out(await verifyContract({ explorer, account, address, contract, buildInfoDir: flag('build-info', 'out/build-info') }));
     } else {

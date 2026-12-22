@@ -37,6 +37,15 @@ export interface OysbioContracts {
 }
 export declare const CONTRACTS: Record<OysbioNetwork, OysbioContracts>;
 export declare function contractsOf(chainOrName: OysbioNetwork | Chain | number): OysbioContracts;
+/** The Safe 1.4.1 contracts of a network (singleton SafeL2, proxy factory, fallback handler), for @oysbio/sdk/multisig. */
+export interface SafeContracts { singleton: `0x${string}`; factory: `0x${string}`; fallbackHandler: `0x${string}` }
+export declare const SAFE_CONTRACTS: Record<OysbioNetwork, SafeContracts>;
+export declare function safeContractsOf(chainOrName: OysbioNetwork | Chain | number): SafeContracts;
+/**
+ * Checks a call before it is sent: the node must answer with call.chainId, and `to` must hold code when the call carries data or
+ * goes to a pinned contract (expectCode decides it yourself). Throws with a plain sentence otherwise.
+ */
+export declare function preflight(client: PublicClient, call: { to: string; data?: `0x${string}`; value?: bigint; chainId?: number }, opts?: { expectCode?: boolean }): Promise<{ chainId: number; hasCode: boolean }>;
 
 export declare class ExplorerError extends Error {
   status: number;
@@ -141,7 +150,7 @@ export interface ExplorerClient {
   me(): Promise<{ address: string | null }>;
   verify(args: { address: string; compilerVersion: string; contractName: string; standardJson: object | string }): Promise<any>;
 }
-export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: string; fetch?: typeof fetch; /** Explorer API key (X-API-Key). Defaults to OYSBIO_API_KEY. */ apiKey?: string }): ExplorerClient;
+export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: string; fetch?: typeof fetch; /** Explorer API key (X-API-Key). Without it, OYSBIO_API_KEY is used, but only for https addresses on oys.bio. */ apiKey?: string }): ExplorerClient;
 
 export declare function getSafeBlock(client: PublicClient): Promise<{ number: bigint; hash: `0x${string}`; timestamp: bigint } | null>;
 export declare function isSafe(client: PublicClient, receipt: TransactionReceipt): Promise<boolean>;
