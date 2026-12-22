@@ -186,7 +186,7 @@ mining, staking and private transactions); `explorer.request(path, { query })` r
 `ExplorerError` with `status` and the server's message.
 
 Without a key, programs may make 2 requests per second per IP; with an API key (`apiKey`, or the `OYSBIO_API_KEY`
-environment variable) 10. `POST` requests are accepted from servers and from the explorer itself, not from browsers on
+environment variable, which is sent only to https addresses on oys.bio) 10. `POST` requests are accepted from servers and from the explorer itself, not from browsers on
 other sites.
 
 ## Wallets

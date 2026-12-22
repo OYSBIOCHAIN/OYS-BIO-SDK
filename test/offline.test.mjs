@@ -271,6 +271,26 @@ test('explorer client: every documented endpoint, query strings, encoded path pa
   assert.equal(x.liveUrl, 'https://explorer.oys.bio/api/live');
 });
 
+test('B5: the API key from the environment goes only to https explorers on oys.bio', async () => {
+  const f = fakeFetch([]);
+  const old = process.env.OYSBIO_API_KEY;
+  process.env.OYSBIO_API_KEY = 'env-key';
+  try {
+    await createExplorerClient({ apiUrl: 'https://explorer.oys.bio/api', fetch: f }).stats();
+    assert.equal(f.seen.at(-1).headers['x-api-key'], 'env-key');
+    await createExplorerClient({ apiUrl: 'https://explorer.example.com/api', fetch: f }).stats();
+    assert.equal(f.seen.at(-1).headers['x-api-key'], undefined);
+    await createExplorerClient({ apiUrl: 'http://explorer.oys.bio/api', fetch: f }).stats();
+    assert.equal(f.seen.at(-1).headers['x-api-key'], undefined);
+    await createExplorerClient({ apiUrl: 'https://oys.bio.example.com/api', fetch: f }).stats();
+    assert.equal(f.seen.at(-1).headers['x-api-key'], undefined);
+    await createExplorerClient({ apiUrl: 'https://explorer.example.com/api', fetch: f, apiKey: 'own' }).stats();
+    assert.equal(f.seen.at(-1).headers['x-api-key'], 'own');
+  } finally {
+    if (old === undefined) delete process.env.OYSBIO_API_KEY; else process.env.OYSBIO_API_KEY = old;
+  }
+});
+
 test('explorer client: testnet and local explorers, networks at the root, API key header', async () => {
   const f = fakeFetch([]);
   const t = createExplorerClient({ chain: oysbioChain('testnet', { explorerUrl: 'http://127.0.0.1:4000' }), fetch: f, apiKey: 'k-123' });

@@ -30,7 +30,9 @@ export function createExplorerClient(opts = {}) {
   if (!apiUrl) throw new Error('createExplorerClient: pass { chain } or { apiUrl }');
   const site = new URL(apiUrl.replace(/\/api$/, '') + '/');
   const f = opts.fetch || globalThis.fetch;
-  const apiKey = opts.apiKey || (typeof process !== 'undefined' && process.env && process.env.OYSBIO_API_KEY) || '';
+  // the key from the environment goes only to the OysBio explorers over https; another apiUrl needs opts.apiKey (internal review 22 Dec 2026, B5)
+  const ours = site.protocol === 'https:' && (site.hostname === 'oys.bio' || site.hostname.endsWith('.oys.bio'));
+  const apiKey = opts.apiKey || (ours && typeof process !== 'undefined' && process.env && process.env.OYSBIO_API_KEY) || '';
   let cookie = '';
 
   async function send(url, { method = 'GET', body } = {}) {
