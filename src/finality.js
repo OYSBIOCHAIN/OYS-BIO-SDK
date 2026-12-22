@@ -18,6 +18,7 @@ export async function waitForSafe(client, { hash, timeout = 180_000, pollingInte
   while (Date.now() < end) {
     const r = await client.getTransactionReceipt({ hash }).catch(() => null);
     if (!r) throw new Error(`Transaction ${hash} is no longer on the canonical chain`);
+    if (r.status !== 'success') throw new Error(`Transaction ${hash} reverted in block ${r.blockNumber} (after a reorg)`);
     receipt = r;
     if (await isSafe(client, receipt)) {
       onStatus && onStatus('safe');

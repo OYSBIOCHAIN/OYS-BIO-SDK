@@ -250,6 +250,10 @@ Before an owner signs, show what `describeTx` (or `describeAction` for the timel
 token counts as known only with `listed: true`. Since 0.4.2 `checkOwners` refuses such an owner address too, so a new
 Safe never gets an owner nobody holds.
 
+0.4.3 (fixes from an internal review): `waitForSafe` throws when the transaction reverted after a reorg instead of reporting it
+as safe; the Multi-Send helpers refuse a row that did not pass the check, an empty batch and a gas estimate that is not a
+valid number, and a row with an extra numeric column (for example a decimal comma) is an error, not a warning.
+
 ## Development
 
 ```bash

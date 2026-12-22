@@ -413,6 +413,7 @@ test('finality: waitForSafe waits for the Safe block, and stops on a revert or a
   assert.deepEqual(await getSafeBlock(c), { number: 101n, hash: '0xsafe', timestamp: 16n });
   assert.equal(await isSafe(fakeChain({ receipts: [ok], safeAt: () => 101, hashAt: () => '0xother' }), ok), false, 'another block at that height');
   await assert.rejects(waitForSafe(fakeChain({ receipts: [{ ...ok, status: 'reverted' }], safeAt: () => 200 }), { hash: '0xt' }), /reverted in block 100/);
+  await assert.rejects(waitForSafe(fakeChain({ receipts: [ok, { ...ok, status: 'reverted' }], safeAt: () => 200 }), { hash: '0xt', pollingInterval: 1 }), /reverted in block 100 \(after a reorg\)/);
   await assert.rejects(waitForSafe(fakeChain({ receipts: [ok, null], safeAt: () => 0 }), { hash: '0xt', pollingInterval: 1 }), /no longer on the canonical chain/);
   await assert.rejects(waitForSafe(fakeChain({ receipts: [ok, ok], safeAt: () => 0 }), { hash: '0xt', pollingInterval: 1, timeout: 30 }), /was not Safe within/);
 });
