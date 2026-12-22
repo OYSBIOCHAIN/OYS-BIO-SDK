@@ -627,3 +627,19 @@ test('multisig: a signer sees the coins a token call carries, calls that change 
   assert.match(multisig.describeTx({ safe, tx: { to: safe, value: 0n, data: enable, nonce: 0 } }).warn, /changes the Safe itself/);
   assert.throws(() => multisig.templates.sendNative({ to: good.replace('5aA', '5AA'), amount: '1' }), /typing error/);
 });
+
+test('finality: isSafe gives no false Safe when the gateway answers from different nodes (internal review 22 Dec 2026, SB2)', async () => {
+  const ok = { status: 'success', blockNumber: 100n, blockHash: '0xb1', transactionHash: '0xt' };
+  // a node on another branch answers the block read once, after the node that is ahead answered the Safe read
+  const mixed = (hashes, safes) => {
+    let h = 0, s = 0;
+    return { request: async ({ params }) => (params[0] === 'safe' ? { number: '0x' + safes[Math.min(s++, safes.length - 1)].toString(16), hash: '0xsafe', timestamp: '0x1' } : { hash: hashes[Math.min(h++, hashes.length - 1)] }) };
+  };
+  assert.equal(await isSafe(mixed(['0xb1', '0xb1'], [101, 101]), ok), true);
+  assert.equal(await isSafe(mixed(['0xb1', '0xother'], [101, 101]), ok), false, 'the block changed between the two reads');
+  assert.equal(await isSafe(mixed(['0xother', '0xb1'], [101, 101]), ok), false, 'another branch at the first read');
+  assert.equal(await isSafe(mixed(['0xb1', '0xb1'], [101, 99]), ok), false, 'the Safe block went back');
+  assert.equal(await isSafe(mixed(['0xb1', '0xb1'], [99, 101]), ok), false, 'not Safe yet');
+  assert.equal(await isSafe({ request: async ({ params }) => (params[0] === 'safe' ? { number: '0x64', hash: '0xb1', timestamp: '0x1' } : { hash: '0xb1' }) }, ok), true, 'the Safe block is the receipt block');
+  assert.equal(await isSafe({ request: async ({ params }) => (params[0] === 'safe' ? { number: '0x64', hash: '0xzz', timestamp: '0x1' } : { hash: '0xb1' }) }, ok), false, 'the Safe block at that height is another block');
+});
