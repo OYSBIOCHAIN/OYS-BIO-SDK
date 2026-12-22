@@ -58,10 +58,12 @@ jobs:
 
       - name: Install and test
         if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           npm ci
           npm test
-          test "$(node bin/oysbio.mjs version)" = "${{ steps.version.outputs.version }}"
+          test "$(node bin/oysbio.mjs version)" = "$VERSION"
 
   publish:
     name: Publish
@@ -104,8 +106,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           # provenance needs a public repository
           NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          VERSION="${{ needs.test.outputs.version }}"
           case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
           npm publish --access public --tag "$TAG" --ignore-scripts
 
@@ -113,9 +115,10 @@ jobs:
         if: needs.test.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          V="v${{ needs.test.outputs.version }}"
-          gh release create "$V" --target "$GITHUB_SHA" --title "@oysbio/sdk ${{ needs.test.outputs.version }}" \
-            --notes "Published to npm: https://www.npmjs.com/package/@oysbio/sdk/v/${{ needs.test.outputs.version }}
+          V="v$VERSION"
+          gh release create "$V" --target "$GITHUB_SHA" --title "@oysbio/sdk $VERSION" \
+            --notes "Published to npm: https://www.npmjs.com/package/@oysbio/sdk/v/$VERSION
 
-          \`npm install @oysbio/sdk@${{ needs.test.outputs.version }} viem\`"
+          \`npm install @oysbio/sdk@$VERSION viem\`"
