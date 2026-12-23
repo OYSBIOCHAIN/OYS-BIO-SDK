@@ -223,8 +223,9 @@ Before sending coins to a name, show the address it resolves to next to the name
 
 `@oysbio/sdk/private`: the state of [private transfers](https://docs.oys.bio/private-transactions), an optional service next to
 the chain. On the mainnet it is a trial with limits and without a fixed end (it is announced on oys.bio/announcements before
-deposits stop), not independently audited and not offered in every country. Private from the public, the explorer and the
-validators. Not anonymous: an offline disclosure key can open a single transfer when the law requires it.
+deposits stop), audited internally (an external audit will be commissioned once funding is available) and not offered in
+every country. Private from the public, the explorer and the validators. Not anonymous: an offline disclosure key can open
+a single transfer when the law requires it.
 
 ```js
 import { createWalletClient, custom, parseEther } from 'viem';
