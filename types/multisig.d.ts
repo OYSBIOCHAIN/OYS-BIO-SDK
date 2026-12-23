@@ -53,3 +53,21 @@ export declare function describeTx(args: { safe: string; tx: SafeTx; symbol?: st
 };
 export declare function explainSafeError(e: unknown): string | null;
 export declare function hex(n: number | bigint): Hex;
+
+/** The kind of a saved Safe queue file: 'oysbio-safe-queue/1'. */
+export declare const QUEUE_FILE_KIND: 'oysbio-safe-queue/1';
+/** A saved queue entry: a waiting Safe transaction with its owners' signatures. */
+export interface SavedProposal { safeTxHash: Hex; tx: { to: string; value: string; data: Hex; operation: 0; nonce: string }; note: string; signatures: Hex[] }
+/**
+ * A file of the waiting transactions of one Safe with their signatures, for the owners to keep in case the explorer loses
+ * its queue. `queue` holds entries as the explorer lists them ({ safeTxHash, nonce, tx, note, signatures: [{ signature }] }).
+ */
+export declare function queueExport(args: { chainId: number | bigint; safe: string; queue: readonly any[] }): {
+  kind: 'oysbio-safe-queue/1'; chainId: number; safe: string; proposals: { safeTxHash: Hex; nonce: unknown; tx: unknown; note: string; signatures: Hex[] }[];
+};
+/**
+ * The entries of a saved queue file that belong to this Safe and chain and whose Safe hash (from `hashOf`, for example
+ * safeTxHash) matches their content; at most 100 entries and 20 well-formed signatures each. Throws on a file of another
+ * kind, network or Safe. The signatures are not checked here: check them against the Safe's owners before use.
+ */
+export declare function queueImportList(file: unknown, args: { chainId: number | bigint; safe: string; hashOf: (a: { chainId: number; safe: string; tx: any }) => string }): SavedProposal[];

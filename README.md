@@ -21,8 +21,8 @@
 
 **`@oysbio/sdk`** is the JavaScript SDK for **OYS BIO CHAIN**, built on [viem](https://viem.sh). Chain definitions,
 a client for the explorer API, Safe finality (`waitForSafe`), wallet helpers, the Testnet faucet, contract
-verification, the NFT market, and the Multi-Send, multisig and governance code of OysBio Explorer. ES modules with
-TypeScript types, for browsers and Node.js 20 or later, and no dependencies besides viem.
+verification, the NFT market, OysBio Names lookups, and the Multi-Send, multisig and governance code of OysBio
+Explorer. ES modules with TypeScript types, for browsers and Node.js 20 or later, and no dependencies besides viem.
 
 | Network | Chain ID | Coin | RPC | Explorer |
 | :-- | :-- | :-- | :-- | :-- |
@@ -78,6 +78,9 @@ Both chains carry Multicall3 at `0xcA11bde05977b3631167028862bE2a173976CA11` (`c
 `client.multicall()` and batched reads work as on Ethereum. The other standard contracts are at their usual addresses
 too: the CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, CreateX, Permit2 and the ERC-4337
 EntryPoints v0.6, v0.7 and v0.8.
+
+`NETWORKS.mainnet.names` and `NETWORKS.testnet.names` pin the OysBio Names contract of each network (address, version,
+deployment block: Mainnet 1.5.0, Testnet 1.4.0); the viem chains carry it as `contracts.oysbioNames`.
 
 The addresses of the OysBio contracts are pinned in the SDK, so you need not trust an address from an API:
 
@@ -164,12 +167,54 @@ collection. A listing keeps the market fee (2%) and the creator royalty of the m
 `minProceeds(listing)` gives the least the seller receives. `cancelCall` and `withdrawCall` work even while the market
 is paused. A token ID above 2^53 must be a string or a bigint: a JavaScript number that large has already lost digits.
 
+## OysBio Names
+
+Wallet names such as `arnod07`: an optional, short name an address can hold instead of being known only by its 0x address.
+A name has 5 to 10 characters of `a-z` and `0-9`, never starts with `0x`, and is an ERC-721 token (collection "OysBio Names").
+The SDK reads names from the chain through your viem client; it signs and sends nothing. Registering a name is done on
+[app.oys.bio/names](https://app.oys.bio/names) or the explorer.
+
+```js
+import { createPublicClient, http } from 'viem';
+import { oysbio } from '@oysbio/sdk';
+import { resolve, reverse, info, available, validateName } from '@oysbio/sdk/names';
+
+const client = createPublicClient({ chain: oysbio, transport: http() });
+
+validateName('ArNod07');                  // { name: 'arnod07', valid: true, reserved: false, ok: true, skeleton: 'amodo7', reason: null }
+await resolve(client, 'arnod07');         // '0x…' or null (not registered, expired, or in its grace period)
+await reverse(client, '0x1234…');         // 'arnod07' (the primary name, checked back with resolve) or null
+await available(client, 'arnod07');       // true when it can be registered now
+await info(client, 'arnod07');
+// { name, status: 'active', owner, tokenId, kind: 'free' | 'bought', expiry, expires, resolvesTo, conflict, skeleton, reason }
+```
+
+- `resolve` throws when the text is not a name at all, so "not a name" and "nobody holds it" stay apart. Input is trimmed
+  and lower-cased first.
+- `status` is one of `invalid`, `reserved`, `available`, `active`, `grace` or `lookalike`. A name in its grace period (30 days
+  after a free name runs out) resolves to nobody. `lookalike` means another held name looks the same (`arn0d07` while
+  `arnod07` is held); `conflict` names it and its holder.
+- `kind: 'bought'` is a name paid once that never expires (`expires: null`); `kind: 'free'` lasts a year and renews free
+  (`expires` is a Unix time in seconds).
+- `available` says whether the name can be registered now, not what it costs: the first name of an address is free and
+  can be registered without gas (the OysBio relayer sends it); each further name costs a one-time fee of 1,000 OYS
+  (`registrationFee(owner)` on the contract), and a bought name never expires.
+- Names that start with a reserved word (`admin`, `wallet`, `faucet`, `bridge`, `support`, `official`, `treasury`,
+  `explorer`, `validator`, also in look-alike spellings) or contain the brand can never be registered: `validateName` gives
+  `reserved: true`.
+- The contract comes from the SDK's own list for the client's chain (`namesContractOf(oysbio)`). Pass `{ chain }` when your
+  client has no chain, `{ contract }` for another deployment, `{ blockNumber }` to read an older state.
+- `nameTokenId(name)` and `nameOfTokenId(tokenId)` convert between a name and its token ID (the name's characters,
+  left-aligned in 32 bytes), for NFT markets and wallets.
+
+Before sending coins to a name, show the address it resolves to next to the name.
+
 ## Private transfers
 
 `@oysbio/sdk/private`: the state of [private transfers](https://docs.oys.bio/private-transactions), an optional service next to
-the chain. On the mainnet it is a trial with limits and an end date (1 June 2027), not independently audited and not offered
-in every country. Private from the public, the explorer and the validators. Not anonymous: an offline disclosure key can open
-a single transfer when the law requires it.
+the chain. On the mainnet it is a trial with limits and without a fixed end (it is announced on oys.bio/announcements before
+deposits stop), not independently audited and not offered in every country. Private from the public, the explorer and the
+validators. Not anonymous: an offline disclosure key can open a single transfer when the law requires it.
 
 ```js
 import { createWalletClient, custom, parseEther } from 'viem';
@@ -294,8 +339,9 @@ valid number, and a row with an extra numeric column (for example a decimal comm
 
 ```bash
 npm ci
-npm test        # offline tests: chains, explorer client, finality, verification, CLI, the shared modules, and a check that
-                # src/core and the pinned addresses match test/core-manifest.json and test/pinned-addresses.json; no network
+npm test        # offline tests: chains, explorer client, finality, verification, CLI, the shared modules, OysBio Names,
+                # and a check that src/core and the pinned addresses match test/core-manifest.json and
+                # test/pinned-addresses.json; no network
 ```
 
 | Path | Content |

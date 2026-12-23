@@ -6,6 +6,8 @@ export interface NetworkInfo {
   rpcUrl: string; rpcUrls: string[]; wsUrl: string; explorerUrl: string; explorerPath: string;
   /** Multicall3 at the canonical address, with the block it was deployed in. */
   multicall3: { address: `0x${string}`; blockCreated: number };
+  /** The OysBio Names contract (wallet names, ERC-721) with its version and deployment block: see @oysbio/sdk/names. */
+  names: { address: `0x${string}`; version: string; blockCreated: number };
 }
 export declare const NETWORKS: Record<OysbioNetwork, NetworkInfo>;
 export declare const BLOCK_TIME_SECONDS: number;
@@ -150,7 +152,7 @@ export interface ExplorerClient {
   me(): Promise<{ address: string | null }>;
   verify(args: { address: string; compilerVersion: string; contractName: string; standardJson: object | string }): Promise<any>;
 }
-export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: string; fetch?: typeof fetch; /** Explorer API key (X-API-Key). Without it, OYSBIO_API_KEY is used, but only for https addresses on oys.bio. */ apiKey?: string }): ExplorerClient;
+export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: string; fetch?: typeof fetch; /** Explorer API key (X-API-Key). Without it, OYSBIO_API_KEY is used, but only for https addresses on oys.bio. */ apiKey?: string; /** Name of the explorer's session cookie when it is not oys_session or oys_session_<network>; other cookies are never kept. */ sessionCookie?: string }): ExplorerClient;
 
 export declare function getSafeBlock(client: PublicClient): Promise<{ number: bigint; hash: `0x${string}`; timestamp: bigint } | null>;
 export declare function isSafe(client: PublicClient, receipt: TransactionReceipt): Promise<boolean>;

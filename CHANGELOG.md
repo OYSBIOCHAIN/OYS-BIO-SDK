@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.6 (23 December 2026)
+
+### Added
+
+- `@oysbio/sdk/names` (read only): OysBio Names, wallet names such as `arnod07`. `resolve(client, name)` gives the address,
+  `reverse(client, address)` the primary name (checked back), `info(client, name)` the status, holder, token id, kind (free or
+  bought) and expiry, `available(client, name)` whether it can be registered now, and `validateName(name)` checks a name
+  without the chain. `NETWORKS.<network>.names` pins the contract of each network (Mainnet 1.5.0, Testnet 1.4.0), and the
+  viem chains carry it as `contracts.oysbioNames`. `namesContractOf`, `nameTokenId`, `nameOfTokenId` and `nameSkeleton`
+  come with it, and the TypeScript types in `types/names.d.ts`.
+- `queueExport`, `queueImportList` and `QUEUE_FILE_KIND` (`/multisig`): a file of a Safe's waiting transactions with their
+  signatures, for the owners to keep, and the check that loads it back (only transactions of that Safe and network whose
+  Safe hash matches their content).
+
+### Changed
+
+- `createExplorerClient` keeps only the explorer's session cookie (`oys_session` or `oys_session_<network>`). A cookie
+  with another name, such as one set by a proxy or a CDN in front of the explorer, is ignored and can no longer replace the
+  session. An explorer you run yourself with another cookie name: pass `{ sessionCookie: '<name>' }`.
+- `/multisend`: the ABI comes from OysBioMultiSenderV3 (a superset of versions 1 and 2) and `explainRevert` explains its
+  new error `ReceivedMismatch` (a token that takes a fee or changes balances on transfer; nothing is sent). The pinned
+  Multi-Send contract is unchanged.
+- `src/core` is synced again with the explorer's shared modules (`test/core-manifest.json` updated).
+
 ## 0.4.5 (22 December 2026)
 
 Fixes from an internal review of the SDK (SD1 to SD13). Some calls are stricter than before; see "Changed".

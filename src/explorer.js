@@ -18,13 +18,19 @@ const seg = (v) => {
 };
 const json = (v) => JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x));
 
-// The session cookie the explorer sets at sign-in (Node; a browser keeps cookies itself). When no cookie is named oys_session
-// the first cookie of the answer is kept and sent back to this explorer only (never to another host): an explorer you run
-// yourself behind a proxy that adds its own cookies should keep the name oys_session (SDK audit 22 Dec 2026, SD10).
-function sessionCookie(headers) {
+// The session cookie the explorer sets at sign-in (Node; a browser keeps cookies itself). Only the explorer's session cookie
+// is kept: its name starts with oys_session (oys_session, oys_session_testnet), or is the name given as
+// opts.sessionCookie for an explorer you run yourself under another name. Any other cookie (a proxy's or a CDN's) is
+// ignored, so it can never replace the session; the session goes back to this explorer only (OYS-1054, 23 Dec 2026).
+const COOKIE_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+function sessionCookie(headers, name) {
   const all = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [headers.get('set-cookie')].filter(Boolean);
-  const pick = all.find((c) => /^oys_session/.test(c)) || all[0];
-  return pick ? pick.split(';')[0] : '';
+  const ok = (c) => {
+    const n = String(c).split('=')[0].trim();
+    return name ? n === name : /^oys_session(?:_[a-z0-9]+)?$/.test(n);
+  };
+  const pick = all.find(ok);
+  return pick ? pick.split(';')[0].trim() : '';
 }
 
 export function createExplorerClient(opts = {}) {
@@ -36,6 +42,8 @@ export function createExplorerClient(opts = {}) {
   const ours = site.protocol === 'https:' && (site.hostname === 'oys.bio' || site.hostname.endsWith('.oys.bio'));
   const apiKey = opts.apiKey || (ours && typeof process !== 'undefined' && process.env && process.env.OYSBIO_API_KEY) || '';
   let cookie = '';
+  const cookieName = opts.sessionCookie == null ? '' : String(opts.sessionCookie);
+  if (cookieName && !COOKIE_NAME.test(cookieName)) throw new Error('createExplorerClient: sessionCookie must be a cookie name');
 
   async function send(url, { method = 'GET', body } = {}) {
     const r = await f(url, {
@@ -43,7 +51,7 @@ export function createExplorerClient(opts = {}) {
       headers: { accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...(apiKey ? { 'x-api-key': apiKey } : {}) },
       body: body !== undefined ? json(body) : undefined,
     });
-    const set = sessionCookie(r.headers);
+    const set = sessionCookie(r.headers, cookieName);
     if (set) cookie = set;
     const text = await r.text().catch(() => '');
     let j;

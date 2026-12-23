@@ -799,10 +799,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.4.5');
+  assert.equal(PKG.version, '0.4.6');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.5/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.6/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {
@@ -846,4 +846,30 @@ test('SD12: executeTx attaches the coins of the action only when asked', () => {
   const salt = governance.saltOf('pay');
   assert.equal(governance.executeTx({ timelock: A, action, salt }).value, 0n);
   assert.equal(governance.executeTx({ timelock: A, action, salt, attachValue: true }).value, parseEther('3'));
+});
+
+// ---- OYS-1054 (23 Dec 2026, 0.4.6): only the explorer's session cookie is kept ----
+test('OYS-1054: explorer client keeps only oys_session cookies; a proxy cookie never replaces the session', async () => {
+  const f = fakeFetch([
+    { path: '/api/auth/me', reply: { body: {}, headers: [['set-cookie', 'cdn_id=zzz; Path=/']] } },
+    { path: '/api/stats', reply: { body: {}, headers: [['set-cookie', '__cf_bm=abc; Path=/'], ['set-cookie', 'oys_session_testnet=s1; Path=/; HttpOnly']] } },
+  ]);
+  const x = createExplorerClient({ chain: oysbioTestnet, fetch: f });
+  await x.stats();
+  await x.me();
+  await x.me();
+  assert.equal(f.seen.at(-1).headers.cookie, 'oys_session_testnet=s1', 'the CDN cookie did not replace the session');
+  // only foreign cookies: nothing is kept
+  const g = fakeFetch([{ path: '/api/stats', reply: { body: {}, headers: [['set-cookie', 'cdn_id=zzz; Path=/']] } }]);
+  const y = createExplorerClient({ chain: oysbioTestnet, fetch: g });
+  await y.stats();
+  await y.stats();
+  assert.equal(g.seen.at(-1).headers.cookie, undefined);
+  // an explorer run under another cookie name
+  const h = fakeFetch([{ path: '/api/stats', reply: { body: {}, headers: [['set-cookie', 'other=1'], ['set-cookie', 'my_sess=s2; Path=/']] } }]);
+  const z = createExplorerClient({ apiUrl: 'https://explorer.example/api', fetch: h, sessionCookie: 'my_sess' });
+  await z.stats();
+  await z.stats();
+  assert.equal(h.seen.at(-1).headers.cookie, 'my_sess=s2');
+  assert.throws(() => createExplorerClient({ apiUrl: 'https://explorer.example/api', fetch: h, sessionCookie: 'bad name;' }), /cookie name/);
 });
