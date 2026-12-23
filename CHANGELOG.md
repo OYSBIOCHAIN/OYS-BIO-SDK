@@ -9,8 +9,8 @@
   `pqSecpHash`, `pqExtraGas`, `getPQAccount` and `readPQAccount` (`oys_pqAccount`, with `enrolOpen` and
   `enrolCloseBlock`), `estimatePQGas`, and `withPQ(chain)`, which adds viem formatters (type `oysbioPQ`) and a
   serializer. The TypeScript types are in `types/pq.d.ts`.
-- The Testnet schedules hybrid accounts from block 940,000 (about 25 December 2026) and the Mainnet from block 890,000
-  (about 27 December 2026), each through its node release. The SDK assumes neither: `readPQAccount` reports what the
+- The Testnet schedules hybrid accounts from block 920,000 (about 24 December 2026) and the Mainnet from block 840,000
+  (about 25 December 2026), each through its node release. The SDK assumes neither: `readPQAccount` reports what the
   node says (`active`, `forkBlock`), and a node without `oys_pqAccount` reads as `{ supported: false, active: false }`.
 - `getPQAccount` checks that the public key the node returns has the ML-DSA-44 size and hashes (keccak256) to `keyHash`,
   and throws otherwise.

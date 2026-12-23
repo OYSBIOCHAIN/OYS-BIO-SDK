@@ -249,7 +249,7 @@ to use.
 ## Hybrid accounts (Testnet)
 
 `@oysbio/sdk/pq` reads and builds hybrid transactions: type `0x50`, hybrid signatures (ECDSA + ML-DSA-44). The Testnet
-schedules them from block 940,000 and the Mainnet from block 890,000, each through its node release.
+schedules them from block 920,000 and the Mainnet from block 840,000, each through its node release.
 Ask the node rather than assume: `readPQAccount` returns what `oys_pqAccount` says (`active`, `forkBlock`,
 `enrolOpen`), and a node without that method gives `{ supported: false, active: false }`. Signing stays in the wallet;
 the SDK decodes, checks and formats.
