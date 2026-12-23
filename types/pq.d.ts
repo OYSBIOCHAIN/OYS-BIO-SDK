@@ -17,7 +17,12 @@ export interface PQTransaction {
 }
 export interface PQParsed { tx: PQTransaction & { type: 'oysbioPQ'; chainId: number; nonce: number; yParity: number; r: Hex; s: Hex }; hash: Hex }
 export interface PQAccount {
-  address: Hex; active: boolean; forkBlock: bigint | null; enrolled: boolean; keyHash: Hex | null;
+  address: Hex; active: boolean; forkBlock: bigint | null;
+  /** A new account can enrol in the next block (false once the network's enrolment kill-switch is reached). */
+  enrolOpen: boolean;
+  /** Block from which enrolment is closed, or null when none is set. Enrolled accounts keep working and can rotate. */
+  enrolCloseBlock: bigint | null;
+  enrolled: boolean; keyHash: Hex | null;
   sinceBlock: bigint | null; publicKey: Hex | null; blockNumber: bigint;
 }
 export type MlDsaVerify = (publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array, context: Uint8Array) => boolean;

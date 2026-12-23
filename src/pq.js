@@ -149,7 +149,7 @@ export function pqExtraGas({ pqPublicKey = '0x', pqNewPublicKey = '0x', pqNewSig
 
 /**
  * oys_pqAccount: is the hybrid fork active, and is the address enrolled? Returns
- * { address, active, forkBlock, enrolled, keyHash, sinceBlock, publicKey, blockNumber } with bigint block numbers
+ * { address, active, forkBlock, enrolOpen, enrolCloseBlock, enrolled, keyHash, sinceBlock, publicKey, blockNumber } with bigint block numbers
  * (forkBlock, keyHash and sinceBlock null when absent). A node without the method throws (MethodNotFound).
  */
 export async function getPQAccount(client, address, block = 'latest') {
@@ -159,6 +159,9 @@ export async function getPQAccount(client, address, block = 'latest') {
     address: getAddress(r.address),
     active: !!r.active,
     forkBlock: r.forkBlock == null ? null : BigInt(r.forkBlock),
+    // enrolment kill-switch (node round 3): an older lab node without the fields reads as open with no close block
+    enrolOpen: r.enrolOpen == null ? !!r.active : r.enrolOpen === true,
+    enrolCloseBlock: r.enrolCloseBlock == null ? null : BigInt(r.enrolCloseBlock),
     enrolled: !!r.enrolled,
     keyHash: r.keyHash ?? null,
     sinceBlock: r.sinceBlock == null ? null : BigInt(r.sinceBlock),

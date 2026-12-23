@@ -115,6 +115,12 @@ test('pq: withPQ adds the formatters without changing the chain it was given', a
   const acct = await pq.getPQAccount(client, c.tx.from, 48n);
   assert.deepEqual([acct.active, acct.enrolled, acct.forkBlock, acct.sinceBlock, acct.blockNumber], [true, true, 30n, 31n, 48n]);
   assert.deepEqual(seen.find((s) => s.method === 'oys_pqAccount').params, [getAddress(c.tx.from), '0x30']);
+  assert.deepEqual([acct.enrolOpen, acct.enrolCloseBlock], [true, null], 'a node without the kill-switch fields: open, no close block');
+  answers.oys_pqAccount = { ...answers.oys_pqAccount, enrolOpen: false, enrolCloseBlock: '0x2a' };
+  const closed = await pq.getPQAccount(client, c.tx.from);
+  assert.deepEqual([closed.enrolOpen, closed.enrolCloseBlock, closed.enrolled], [false, 42n, true]);
+  answers.oys_pqAccount = { ...answers.oys_pqAccount, active: false, enrolOpen: undefined, enrolCloseBlock: undefined };
+  assert.equal((await pq.getPQAccount(client, c.tx.from)).enrolOpen, false, 'not active: not open');
   const g = await pq.estimatePQGas(client, { from: c.tx.from, to: c.tx.to, value: 1000n, pqPublicKey: '0x' + '22'.repeat(1312) });
   assert.equal(g, 0x108c8n);
   const call = seen.find((s) => s.method === 'eth_estimateGas').params[0];
