@@ -799,10 +799,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.4.6');
+  assert.equal(PKG.version, '0.4.7');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.6/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.7/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {

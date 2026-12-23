@@ -1,7 +1,7 @@
 {
   "name": "@oysbio/sdk",
-  "version": "0.4.6",
-  "description": "OysBio Chain SDK: chain definitions for viem, explorer API client, Safe finality, wallet helpers, faucet, contract verification, NFT market, private transfers (status and deposits), Multi-Send and multisig helpers, OysBio Names lookups",
+  "version": "0.4.7",
+  "description": "OysBio Chain SDK: chain definitions for viem, explorer API client, Safe finality, wallet helpers, faucet, contract verification, NFT market, private transfers (status and deposits), Multi-Send and multisig helpers, OysBio Names lookups, hybrid accounts (type 0x50, Testnet)",
   "license": "MIT",
   "author": "OysBio",
   "homepage": "https://docs.oys.bio/sdk",
@@ -61,6 +61,10 @@
       "types": "./types/names.d.ts",
       "default": "./src/names.js"
     },
+    "./pq": {
+      "types": "./types/pq.d.ts",
+      "default": "./src/pq.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./index.d.ts",
@@ -81,12 +85,13 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/offline.test.mjs test/sync.test.mjs test/names.test.mjs"
+    "test": "node --test --test-concurrency=1 test/offline.test.mjs test/sync.test.mjs test/names.test.mjs test/pq.test.mjs"
   },
   "peerDependencies": {
     "viem": "^2.58.10"
   },
   "devDependencies": {
-    "viem": "2.58.13"
+    "viem": "2.58.13",
+    "@noble/post-quantum": "0.4.1"
   }
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.7 (24 December 2026)
+
+### Added
+
+- `@oysbio/sdk/pq`: hybrid accounts, transaction type `0x50` with hybrid signatures (ECDSA + ML-DSA-44). `parsePQTx`,
+  `serializePQTx`, `recoverPQSender`, `pqVerify` (with the verify function of an ML-DSA-44 library), `pqSigningHash`,
+  `pqSecpHash`, `pqExtraGas`, `getPQAccount` and `readPQAccount` (`oys_pqAccount`, with `enrolOpen` and
+  `enrolCloseBlock`), `estimatePQGas`, and `withPQ(chain)`, which adds viem formatters (type `oysbioPQ`) and a
+  serializer. The TypeScript types are in `types/pq.d.ts`.
+- The Testnet schedules hybrid accounts from block 1,200,000; the Mainnet follows after the Testnet, at a block announced
+  with its node release. The SDK assumes neither: `readPQAccount` reports what the node says (`active`, `forkBlock`),
+  and a node without `oys_pqAccount` reads as `{ supported: false, active: false }`.
+- `getPQAccount` checks that the public key the node returns has the ML-DSA-44 size and hashes (keccak256) to `keyHash`,
+  and throws otherwise.
+- The SDK signs nothing: signing a hybrid transaction belongs to the wallet. The serializer of `withPQ(chain)` refuses an
+  unsigned `0x50` transaction, so a viem local account cannot sign one with the wrong hash.
+
 ## 0.4.6 (23 December 2026)
 
 ### Added

@@ -21,8 +21,9 @@
 
 **`@oysbio/sdk`** is the JavaScript SDK for **OYS BIO CHAIN**, built on [viem](https://viem.sh). Chain definitions,
 a client for the explorer API, Safe finality (`waitForSafe`), wallet helpers, the Testnet faucet, contract
-verification, the NFT market, OysBio Names lookups, and the Multi-Send, multisig and governance code of OysBio
-Explorer. ES modules with TypeScript types, for browsers and Node.js 20 or later, and no dependencies besides viem.
+verification, the NFT market, OysBio Names lookups, hybrid accounts (type `0x50`), and the Multi-Send, multisig and
+governance code of OysBio Explorer.
+ES modules with TypeScript types, for browsers and Node.js 20 or later, and no dependencies besides viem.
 
 | Network | Chain ID | Coin | RPC | Explorer |
 | :-- | :-- | :-- | :-- | :-- |
@@ -235,6 +236,31 @@ Sending and withdrawing need a zero-knowledge proof and the keys of the owner. T
 device; this SDK does not. `getVaultRules(publicClient)` reads the limits from the vault contract itself. `hasPrivateAddress`
 asks the explorer about the address, so that server sees which address you look up: ask only about addresses you are about
 to use.
+
+## Hybrid accounts (Testnet)
+
+`@oysbio/sdk/pq` reads and builds hybrid transactions: type `0x50`, hybrid signatures (ECDSA + ML-DSA-44). The Testnet
+schedules them from block 1,200,000; the Mainnet follows after the Testnet, at a block announced with its node release.
+Ask the node rather than assume: `readPQAccount` returns what `oys_pqAccount` says (`active`, `forkBlock`,
+`enrolOpen`), and a node without that method gives `{ supported: false, active: false }`. Signing stays in the wallet;
+the SDK decodes, checks and formats.
+
+```js
+import { createPublicClient, http } from 'viem';
+import { oysbioTestnet } from '@oysbio/sdk';
+import { withPQ, readPQAccount, parsePQTx, recoverPQSender } from '@oysbio/sdk/pq';
+
+const client = createPublicClient({ chain: withPQ(oysbioTestnet), transport: http() });
+const acct = await readPQAccount(client, '0x...'); // { supported, active, forkBlock, enrolOpen, enrolled, keyHash, ... }
+const { tx } = parsePQTx(raw);                        // tx.type === 'oysbioPQ'
+const from = await recoverPQSender(tx);
+```
+
+`withPQ(chain)` gives blocks, transactions and receipts of type `0x50` the type `oysbioPQ` (plain viem returns
+`undefined`). Its serializer re-encodes signed hybrid transactions and refuses unsigned ones, so a viem local account
+cannot sign one. `getPQAccount` checks that the returned public key hashes (keccak256) to `keyHash`.
+`pqVerify(tx, { verify })` checks the ML-DSA-44 signature with the verify function you pass, for example
+`ml_dsa44.verify` from `@noble/post-quantum`.
 
 ## Explorer API
 
