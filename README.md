@@ -191,6 +191,26 @@ device; this SDK does not. `getVaultRules(publicClient)` reads the limits from t
 asks the explorer about the address, so that server sees which address you look up: ask only about addresses you are about
 to use.
 
+## Hybrid accounts (type 0x50)
+
+`@oysbio/sdk/pq` reads and builds hybrid transactions (secp256k1 + ML-DSA-44). They are not active on any public
+network yet. Signing stays in the wallet; the SDK decodes, checks and formats.
+
+```js
+import { createPublicClient, http } from 'viem';
+import { oysbioTestnet } from '@oysbio/sdk';
+import { withPQ, getPQAccount, parsePQTx, recoverPQSender } from '@oysbio/sdk/pq';
+
+const client = createPublicClient({ chain: withPQ(oysbioTestnet), transport: http() });
+const acct = await getPQAccount(client, '0x...'); // { active, enrolled, sinceBlock, ... }
+const { tx } = parsePQTx(raw);                       // tx.type === 'oysbioPQ'
+const from = await recoverPQSender(tx);
+```
+
+`withPQ(chain)` gives blocks, transactions and receipts of type `0x50` the type `oysbioPQ` (plain viem returns
+`undefined`). `pqVerify(tx, { verify })` checks the ML-DSA-44 signature with the verify function you pass, for
+example `ml_dsa44.verify` from `@noble/post-quantum`.
+
 ## Explorer API
 
 ```js

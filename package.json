@@ -57,6 +57,10 @@
       "types": "./types/governance.d.ts",
       "default": "./src/core/governance-core.js"
     },
+    "./pq": {
+      "types": "./types/pq.d.ts",
+      "default": "./src/pq.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./index.d.ts",
@@ -77,12 +81,13 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/offline.test.mjs test/sync.test.mjs"
+    "test": "node --test --test-concurrency=1 test/offline.test.mjs test/sync.test.mjs test/pq.test.mjs"
   },
   "peerDependencies": {
     "viem": "^2.58.10"
   },
   "devDependencies": {
-    "viem": "2.58.13"
+    "viem": "2.58.13",
+    "@noble/post-quantum": "0.4.1"
   }
 }

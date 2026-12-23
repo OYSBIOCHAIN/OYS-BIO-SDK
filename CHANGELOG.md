@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `@oysbio/sdk/pq`: hybrid accounts (transaction type `0x50`, secp256k1 + ML-DSA-44). `parsePQTx`, `serializePQTx`,
+  `recoverPQSender`, `pqVerify` (with the verify function of an ML-DSA-44 library), `pqExtraGas`, `getPQAccount`
+  (`oys_pqAccount`), `estimatePQGas`, and `withPQ(chain)`, which adds viem formatters (type `oysbioPQ`) and a serializer.
+  Hybrid accounts are not active on any public network yet; the module only reads and builds such transactions.
+
 ## 0.4.5 (22 December 2026)
 
 Fixes from an internal review of the SDK (SD1 to SD13). Some calls are stricter than before; see "Changed".
