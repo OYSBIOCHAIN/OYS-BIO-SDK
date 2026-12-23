@@ -12,22 +12,22 @@ import { NETWORKS, oysbio, oysbioTestnet, oysbioChain } from '../src/index.js';
 const { validateName, nameSkeleton, nameTokenId, nameOfTokenId, namesContractOf, resolve, reverse, info, available, NAMES_ABI, NAME_PERMANENT, NAME_STATUS } = names;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
-const MAINNET = '0xc9f19F884D2C8F37139d2165dFf888e6a164C026';
-const TESTNET = '0x8a5a55f55ebe65770bafB0364ab3C02DC6aDe62F';
+const MAINNET = '0xa459cb73a9b8d8d8201b989647585EEA740C9245';
+const TESTNET = '0x6983f4C0054Bb241FF9FA9460A9633C3bBaD5BFd';
 const ALICE = getAddress('0x00000000000000000000000000000000000000aa');
 const BOB = getAddress('0x00000000000000000000000000000000000000bb');
 const ZERO = '0x0000000000000000000000000000000000000000';
 
 test('names: the contracts are pinned per network in NETWORKS, checksummed, and on the viem chains', () => {
-  assert.deepEqual(NETWORKS.mainnet.names, { address: MAINNET, version: '1.5.0', blockCreated: 786227 });
-  assert.deepEqual(NETWORKS.testnet.names, { address: TESTNET, version: '1.4.0', blockCreated: 890060 });
+  assert.deepEqual(NETWORKS.mainnet.names, { address: MAINNET, version: '1.6.0', blockCreated: 791704 });
+  assert.deepEqual(NETWORKS.testnet.names, { address: TESTNET, version: '1.6.0', blockCreated: 897645 });
   for (const n of Object.values(NETWORKS)) assert.equal(n.names.address, getAddress(n.names.address));
-  assert.deepEqual(namesContractOf('mainnet'), { address: MAINNET, version: '1.5.0', blockCreated: 786227, chainId: 69797 });
+  assert.deepEqual(namesContractOf('mainnet'), { address: MAINNET, version: '1.6.0', blockCreated: 791704, chainId: 69797 });
   assert.equal(namesContractOf(oysbioTestnet).address, TESTNET);
   assert.equal(namesContractOf(69798).chainId, 69798);
   assert.throws(() => namesContractOf(1), /not an OysBio network/);
-  assert.deepEqual(oysbio.contracts.oysbioNames, { address: MAINNET, blockCreated: 786227 });
-  assert.deepEqual(oysbioTestnet.contracts.oysbioNames, { address: TESTNET, blockCreated: 890060 });
+  assert.deepEqual(oysbio.contracts.oysbioNames, { address: MAINNET, blockCreated: 791704 });
+  assert.deepEqual(oysbioTestnet.contracts.oysbioNames, { address: TESTNET, blockCreated: 897645 });
   const own = oysbioChain('testnet', { rpcUrl: 'http://127.0.0.1:8545' });
   own.contracts.oysbioNames.address = 'changed';
   assert.equal(NETWORKS.testnet.names.address, TESTNET, 'a chain object does not share the table entry');
@@ -177,7 +177,7 @@ test('names: reverse gives the primary name, checked back with addressOf unless 
   assert.equal(await reverse(client, ALICE), null, 'a name that resolves elsewhere is not given');
   assert.equal(await reverse(client, ALICE, { verify: false }), 'arnod07');
   await assert.rejects(reverse(client, 'arnod07'), /reverse: "arnod07" is not an address/);
-  await assert.rejects(reverse(client, '0xC9f19F884D2C8F37139d2165dFf888e6a164C026'), /is not an address/, 'a wrong checksum is refused');
+  await assert.rejects(reverse(client, '0xA459cb73a9b8d8d8201b989647585EEA740C9245'), /is not an address/, 'a wrong checksum is refused');
 });
 
 test('names: info maps statusOf to status, holder, token id, kind and expiry', async () => {

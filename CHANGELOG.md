@@ -9,13 +9,24 @@
   `pqSecpHash`, `pqExtraGas`, `getPQAccount` and `readPQAccount` (`oys_pqAccount`, with `enrolOpen` and
   `enrolCloseBlock`), `estimatePQGas`, and `withPQ(chain)`, which adds viem formatters (type `oysbioPQ`) and a
   serializer. The TypeScript types are in `types/pq.d.ts`.
-- The Testnet schedules hybrid accounts from block 1,200,000; the Mainnet follows after the Testnet, at a block announced
-  with its node release. The SDK assumes neither: `readPQAccount` reports what the node says (`active`, `forkBlock`),
-  and a node without `oys_pqAccount` reads as `{ supported: false, active: false }`.
+- The Testnet schedules hybrid accounts from block 940,000 (about 25 December 2026) and the Mainnet from block 890,000
+  (about 27 December 2026), each through its node release. The SDK assumes neither: `readPQAccount` reports what the
+  node says (`active`, `forkBlock`), and a node without `oys_pqAccount` reads as `{ supported: false, active: false }`.
 - `getPQAccount` checks that the public key the node returns has the ML-DSA-44 size and hashes (keccak256) to `keyHash`,
   and throws otherwise.
 - The SDK signs nothing: signing a hybrid transaction belongs to the wallet. The serializer of `withPQ(chain)` refuses an
   unsigned `0x50` transaction, so a viem local account cannot sign one with the wrong hash.
+
+### Changed
+
+- OysBio Names 1.6.0 on both networks: `NETWORKS.<network>.names` and `contracts.oysbioNames` pin Mainnet
+  `0xa459cb73a9b8d8d8201b989647585eea740c9245` (block 791,704) and Testnet `0x6983f4c0054bb241ff9fa9460a9633c3bbad5bfd`
+  (block 897,645). `resolve`, `reverse`, `info` and `available`
+  work as before. On the contract, a free name renews free only for the address that registered it (`registrant`), a
+  received free name is kept with `makePermanent(name)` (the one-time fee), and `mintBlock` gives the block of a name's
+  current registration. The Mainnet names were copied into 1.6.0 at its deployment.
+- A second public Mainnet RPC endpoint, `https://rpc2.oys.bio`: `NETWORKS.mainnet.rpcUrls` and the viem chain `oysbio`
+  list `https://rpc.oys.bio` and `https://rpc2.oys.bio` (`rpcUrl` stays `https://rpc.oys.bio`).
 
 ## 0.4.6 (23 December 2026)
 

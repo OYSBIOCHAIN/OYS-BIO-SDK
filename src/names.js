@@ -12,7 +12,7 @@ export const NAME_PERMANENT = 2n ** 64n - 1n;
 /** statusOf, in the order of the contract's enum Status. */
 export const NAME_STATUS = ['invalid', 'reserved', 'available', 'active', 'grace', 'lookalike'];
 
-// The read functions of OysBioNames 1.4.0 (Testnet) and 1.5.0 (Mainnet); both answer them the same way.
+// The read functions of OysBioNames 1.6.0 (Mainnet and Testnet); the earlier 1.4.0 and 1.5.0 answer them the same way.
 export const NAMES_ABI = parseAbi([
   'function addressOf(string name) view returns (address)',
   'function nameOf(address addr) view returns (string)',

@@ -27,7 +27,7 @@ ES modules with TypeScript types, for browsers and Node.js 20 or later, and no d
 
 | Network | Chain ID | Coin | RPC | Explorer |
 | :-- | :-- | :-- | :-- | :-- |
-| OysBio Chain | `69797` | OYS | `https://rpc.oys.bio` · `wss://rpc.oys.bio/ws` | [explorer.oys.bio](https://explorer.oys.bio) |
+| OysBio Chain | `69797` | OYS | `https://rpc.oys.bio` · `https://rpc2.oys.bio` · `wss://rpc.oys.bio/ws` | [explorer.oys.bio](https://explorer.oys.bio) |
 | OysBio Chain Testnet | `69798` | tOYS | `https://testnet-rpc.oys.bio` · `wss://testnet-rpc.oys.bio/ws` | [explorer-testnet.oys.bio](https://explorer-testnet.oys.bio) |
 
 ## Install
@@ -81,7 +81,7 @@ too: the CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C`, CreateX,
 EntryPoints v0.6, v0.7 and v0.8.
 
 `NETWORKS.mainnet.names` and `NETWORKS.testnet.names` pin the OysBio Names contract of each network (address, version,
-deployment block: Mainnet 1.5.0, Testnet 1.4.0); the viem chains carry it as `contracts.oysbioNames`.
+deployment block: Mainnet and Testnet 1.6.0); the viem chains carry it as `contracts.oysbioNames`.
 
 The addresses of the OysBio contracts are pinned in the SDK, so you need not trust an address from an API:
 
@@ -195,8 +195,11 @@ await info(client, 'arnod07');
 - `status` is one of `invalid`, `reserved`, `available`, `active`, `grace` or `lookalike`. A name in its grace period (30 days
   after a free name runs out) resolves to nobody. `lookalike` means another held name looks the same (`arn0d07` while
   `arnod07` is held); `conflict` names it and its holder.
-- `kind: 'bought'` is a name paid once that never expires (`expires: null`); `kind: 'free'` lasts a year and renews free
-  (`expires` is a Unix time in seconds).
+- `kind: 'bought'` is a name paid once that never expires (`expires: null`); `kind: 'free'` lasts a year (`expires` is
+  a Unix time in seconds) and renews free only for the address that registered it (`registrant` on the contract). Whoever
+  received a free name (bought on the market or sent) keeps it by paying the one-time fee of 1,000 OYS once with
+  `makePermanent(name)` on the contract, before it expires; `info` then gives `kind: 'bought'`. Otherwise it runs out at
+  its expiry.
 - `available` says whether the name can be registered now, not what it costs: the first name of an address is free and
   can be registered without gas (the OysBio relayer sends it); each further name costs a one-time fee of 1,000 OYS
   (`registrationFee(owner)` on the contract), and a bought name never expires.
@@ -204,9 +207,15 @@ await info(client, 'arnod07');
   `explorer`, `validator`, also in look-alike spellings) or contain the brand can never be registered: `validateName` gives
   `reserved: true`.
 - The contract comes from the SDK's own list for the client's chain (`namesContractOf(oysbio)`). Pass `{ chain }` when your
-  client has no chain, `{ contract }` for another deployment, `{ blockNumber }` to read an older state.
+  client has no chain, `{ contract }` for another deployment, `{ blockNumber }` to read an older state. Both networks run
+  OysBio Names 1.6.0, and `resolve`, `reverse`, `info` and `available` read it as before. The Mainnet names registered
+  before 1.6.0 were copied into it at its deployment with the same holders, expiry dates and primary names; for a state
+  before its deployment block, pass the earlier contract as `{ contract }` with `{ blockNumber }`.
 - `nameTokenId(name)` and `nameOfTokenId(tokenId)` convert between a name and its token ID (the name's characters,
-  left-aligned in 32 bytes), for NFT markets and wallets.
+  left-aligned in 32 bytes), for NFT markets and wallets. The contract's `registrant(key)` and `mintBlock(key)` take that
+  token ID as `bytes32` (`toHex(nameTokenId(name), { size: 32 })` in viem). `mintBlock` is the block of the name's current
+  registration, so a market can check that a listed name is the registration being paid for; a name released in a block
+  cannot be registered again in that same block.
 
 Before sending coins to a name, show the address it resolves to next to the name.
 
@@ -240,7 +249,7 @@ to use.
 ## Hybrid accounts (Testnet)
 
 `@oysbio/sdk/pq` reads and builds hybrid transactions: type `0x50`, hybrid signatures (ECDSA + ML-DSA-44). The Testnet
-schedules them from block 1,200,000; the Mainnet follows after the Testnet, at a block announced with its node release.
+schedules them from block 940,000 and the Mainnet from block 890,000, each through its node release.
 Ask the node rather than assume: `readPQAccount` returns what `oys_pqAccount` says (`active`, `forkBlock`,
 `enrolOpen`), and a node without that method gives `{ supported: false, active: false }`. Signing stays in the wallet;
 the SDK decodes, checks and formats.

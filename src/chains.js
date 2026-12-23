@@ -1,21 +1,21 @@
 import { defineChain } from 'viem';
 
-// One public RPC endpoint per network (the same list the explorers publish in /api/stats as publicRpcUrls).
+// Public RPC endpoints per network (the same list the explorers publish in /api/stats as publicRpcUrls).
 export const NETWORKS = {
   mainnet: {
     id: 69797, name: 'OysBio Chain', symbol: 'OYS', currencyName: 'OysBio', testnet: false,
-    rpcUrl: 'https://rpc.oys.bio', rpcUrls: ['https://rpc.oys.bio'], wsUrl: 'wss://rpc.oys.bio/ws',
+    rpcUrl: 'https://rpc.oys.bio', rpcUrls: ['https://rpc.oys.bio', 'https://rpc2.oys.bio'], wsUrl: 'wss://rpc.oys.bio/ws',
     explorerUrl: 'https://explorer.oys.bio', explorerPath: '',
     multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11', blockCreated: 192873 },
     // OysBio Names (wallet names such as "arnod07", ERC-721): see @oysbio/sdk/names.
-    names: { address: '0xc9f19F884D2C8F37139d2165dFf888e6a164C026', version: '1.5.0', blockCreated: 786227 },
+    names: { address: '0xa459cb73a9b8d8d8201b989647585EEA740C9245', version: '1.6.0', blockCreated: 791704 },
   },
   testnet: {
     id: 69798, name: 'OysBio Chain Testnet', symbol: 'tOYS', currencyName: 'OysBio Test', testnet: true,
     rpcUrl: 'https://testnet-rpc.oys.bio', rpcUrls: ['https://testnet-rpc.oys.bio'], wsUrl: 'wss://testnet-rpc.oys.bio/ws',
     explorerUrl: 'https://explorer-testnet.oys.bio', explorerPath: '/testnet',
     multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11', blockCreated: 298343 },
-    names: { address: '0x8a5a55f55ebe65770bafB0364ab3C02DC6aDe62F', version: '1.4.0', blockCreated: 890060 },
+    names: { address: '0x6983f4C0054Bb241FF9FA9460A9633C3bBaD5BFd', version: '1.6.0', blockCreated: 897645 },
   },
 };
 

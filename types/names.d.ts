@@ -50,7 +50,7 @@ export declare const NAME_PERMANENT: bigint;
 export declare const NAME_STATUS: readonly ['invalid', 'reserved', 'available', 'active', 'grace', 'lookalike'];
 /** Words no name may start with (in look-alike form); a name that contains the brand is refused too. */
 export declare const RESERVED_WORDS: readonly string[];
-/** The read functions of OysBioNames 1.4.0 and 1.5.0. */
+/** The read functions of OysBioNames 1.6.0 (also answered by 1.4.0 and 1.5.0). */
 export declare const NAMES_ABI: readonly any[];
 
 /** Checks a name without the chain (trimmed and lower-cased first). Never throws. */

@@ -27,13 +27,13 @@ const ROOT = path.join(HERE, '..');
 const FIX = path.join(HERE, 'fixtures');
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
-test('chain definitions: ids, one public RPC per network (no rpc2), WebSocket, explorers', () => {
+test('chain definitions: ids, public RPC list (rpc2 on mainnet since 24 Dec 2026), WebSocket, explorers', () => {
   assert.equal(oysbio.id, 69797);
   assert.equal(oysbioTestnet.id, 69798);
   assert.equal(oysbio.nativeCurrency.symbol, 'OYS');
   assert.equal(oysbioTestnet.nativeCurrency.symbol, 'tOYS');
   assert.equal(oysbio.nativeCurrency.decimals, 18);
-  assert.deepEqual(oysbio.rpcUrls.default.http, ['https://rpc.oys.bio']);
+  assert.deepEqual(oysbio.rpcUrls.default.http, ['https://rpc.oys.bio', 'https://rpc2.oys.bio']);
   assert.deepEqual(oysbioTestnet.rpcUrls.default.http, ['https://testnet-rpc.oys.bio']);
   assert.deepEqual(oysbio.rpcUrls.default.webSocket, ['wss://rpc.oys.bio/ws']);
   assert.deepEqual(oysbioTestnet.rpcUrls.default.webSocket, ['wss://testnet-rpc.oys.bio/ws']);
@@ -43,8 +43,8 @@ test('chain definitions: ids, one public RPC per network (no rpc2), WebSocket, e
   assert.equal(oysbio.testnet, false);
   assert.equal(oysbioTestnet.testnet, true);
   const all = JSON.stringify(NETWORKS);
-  assert.ok(!/rpc2/.test(all), 'no endpoint that does not exist');
-  for (const n of Object.values(NETWORKS)) for (const u of [n.rpcUrl, ...n.rpcUrls, n.explorerUrl]) assert.match(u, /^https:\/\/[a-z-]+\.oys\.bio$/);
+  assert.ok(!/testnet-rpc2/.test(all), 'no endpoint that does not exist');
+  for (const n of Object.values(NETWORKS)) for (const u of [n.rpcUrl, ...n.rpcUrls, n.explorerUrl]) assert.match(u, /^https:\/\/[a-z0-9-]+\.oys\.bio$/);
   assert.equal(EVM_VERSION, 'paris');
   assert.deepEqual(EVM_VERSIONS, ['paris', 'shanghai', 'cancun']);
 });
@@ -479,7 +479,7 @@ test('CLI offline: chain parameters, help, a bad network ends with a message (no
   const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'oysbio.mjs'), ...a], { encoding: 'utf8' });
   const c = JSON.parse(run('chain', '--network', 'mainnet').stdout);
   assert.equal(c.chainId, 69797);
-  assert.deepEqual(c.rpc, ['https://rpc.oys.bio']);
+  assert.deepEqual(c.rpc, ['https://rpc.oys.bio', 'https://rpc2.oys.bio']);
   assert.deepEqual(c.ws, ['wss://rpc.oys.bio/ws']);
   assert.equal(c.api, 'https://explorer.oys.bio/api');
   assert.equal(c.walletAddChain.chainId, '0x110a5');
