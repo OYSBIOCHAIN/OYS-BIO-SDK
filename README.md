@@ -59,6 +59,9 @@ const tx = await explorer.tx(hash);                            // decoded call, 
 | `@oysbio/sdk/node` | Everything above, plus contract verification from Foundry and Hardhat build info |
 | `@oysbio/sdk/market` | The NFT market: read a listing, and build the calls to list, buy, cancel and withdraw |
 | `@oysbio/sdk/multisend` · `/multisig` · `/governance` | The logic behind the explorer's Multi-Send, Safe multisig and timelock pages |
+| `@oysbio/sdk/names` | OysBio Names, read only: a name to its address and back, checks and lookups |
+| `@oysbio/sdk/pq` | Hybrid accounts: read, check and build transactions of type `0x50` |
+| `@oysbio/sdk/private` | The state of private transfers and the call that deposits into them |
 | `npx oysbio` | A command line for chain details, the faucet, Safe blocks and verification |
 
 ## Chains
@@ -105,10 +108,11 @@ import { createWalletClient, createPublicClient, custom, http } from 'viem';
 import { oysbio, preflight } from '@oysbio/sdk';
 
 const client = createPublicClient({ chain: oysbio, transport: http() });
-const wallet = createWalletClient({ chain: oysbio, transport: custom(window.ethereum) });
+const [account] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+const wallet = createWalletClient({ account, chain: oysbio, transport: custom(window.ethereum) });   // the examples below send with it
 
 await preflight(client, call);                 // throws on another chain, or on a contract address without code
-await wallet.sendTransaction({ account, ...call });
+await wallet.sendTransaction(call);
 ```
 
 ## Finality
@@ -170,7 +174,7 @@ is paused. A token ID above 2^53 must be a string or a bigint: a JavaScript numb
 
 ## OysBio Names
 
-Wallet names such as `arnod07`: an optional, short name an address can hold instead of being known only by its 0x address.
+Wallet names such as `arnold07`: an optional, short name an address can hold instead of being known only by its 0x address.
 A name has 5 to 10 characters of `a-z` and `0-9`, never starts with `0x`, and is an ERC-721 token (collection "OysBio Names").
 The SDK reads names from the chain through your viem client; it signs and sends nothing. Registering a name is done on
 [app.oys.bio/names](https://app.oys.bio/names) or the explorer.
@@ -182,19 +186,19 @@ import { resolve, reverse, info, available, validateName } from '@oysbio/sdk/nam
 
 const client = createPublicClient({ chain: oysbio, transport: http() });
 
-validateName('ArNod07');                  // { name: 'arnod07', valid: true, reserved: false, ok: true, skeleton: 'amodo7', reason: null }
-await resolve(client, 'arnod07');         // '0x…' or null (not registered, expired, or in its grace period)
-await reverse(client, '0x1234…');         // 'arnod07' (the primary name, checked back with resolve) or null
-await available(client, 'arnod07');       // true when it can be registered now
-await info(client, 'arnod07');
+validateName('ArNold07');                 // { name: 'arnold07', valid: true, reserved: false, ok: true, skeleton: 'amoldo7', reason: null }
+await resolve(client, 'arnold07');        // '0x…' or null (not registered, expired, or in its grace period)
+await reverse(client, '0x1234…');         // 'arnold07' (the primary name, checked back with resolve) or null
+await available(client, 'arnold07');      // true when it can be registered now
+await info(client, 'arnold07');
 // { name, status: 'active', owner, tokenId, kind: 'free' | 'bought', expiry, expires, resolvesTo, conflict, skeleton, reason }
 ```
 
 - `resolve` throws when the text is not a name at all, so "not a name" and "nobody holds it" stay apart. Input is trimmed
   and lower-cased first.
 - `status` is one of `invalid`, `reserved`, `available`, `active`, `grace` or `lookalike`. A name in its grace period (30 days
-  after a free name runs out) resolves to nobody. `lookalike` means another held name looks the same (`arn0d07` while
-  `arnod07` is held); `conflict` names it and its holder.
+  after a free name runs out) resolves to nobody. `lookalike` means another held name looks the same (`arn0ld07` while
+  `arnold07` is held); `conflict` names it and its holder.
 - `kind: 'bought'` is a name paid once that never expires (`expires: null`); `kind: 'free'` lasts a year (`expires` is
   a Unix time in seconds) and renews free only for the address that registered it (`registrant` on the contract). Whoever
   received a free name (bought on the market or sent) keeps it by paying the one-time fee of 1,000 OYS once with
@@ -232,7 +236,8 @@ import { createWalletClient, custom, parseEther } from 'viem';
 import { oysbio } from '@oysbio/sdk';
 import { getPrivateStatus, hasPrivateAddress, privateDepositCall, privatePageOf } from '@oysbio/sdk/private';
 
-const wallet = createWalletClient({ chain: oysbio, transport: custom(window.ethereum) });
+const [account] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+const wallet = createWalletClient({ account, chain: oysbio, transport: custom(window.ethereum) });
 const status = await getPrivateStatus(oysbio);          // { open, offered, state, paused, vault, deposits: { until, room, ... } }
 if (!(await hasPrivateAddress(oysbio, account))) {
   console.log('Open your private balance once first:', privatePageOf(oysbio));
@@ -247,10 +252,11 @@ device; this SDK does not. `getVaultRules(publicClient)` reads the limits from t
 asks the explorer about the address, so that server sees which address you look up: ask only about addresses you are about
 to use.
 
-## Hybrid accounts (Testnet)
+## Hybrid accounts
 
-`@oysbio/sdk/pq` reads and builds hybrid transactions: type `0x50`, hybrid signatures (ECDSA + ML-DSA-44). The Testnet
-schedules them from block 920,000 and the Mainnet from block 840,000, each through its node release.
+`@oysbio/sdk/pq` reads and builds hybrid transactions: type `0x50`, hybrid signatures (ECDSA + ML-DSA-44). They are
+active on the Testnet since block 920,000 (24 December 2026) and on the Mainnet since block 840,000
+(25 December 2026). Each network got them through its node release.
 Ask the node rather than assume: `readPQAccount` returns what `oys_pqAccount` says (`active`, `forkBlock`,
 `enrolOpen`), and a node without that method gives `{ supported: false, active: false }`. Signing stays in the wallet;
 the SDK decodes, checks and formats.
@@ -294,9 +300,10 @@ Without a key, programs may make 2 requests per second per IP; with an API key (
 environment variable, which is sent only to https addresses on oys.bio) 10. `POST` requests are accepted from servers and from the explorer itself, not from browsers on
 other sites.
 
-After `signIn` the client keeps the session cookie and sends it back to this explorer only. It looks for the cookie
-`oys_session` and otherwise keeps the first cookie of the answer: an explorer you run behind a proxy that sets its own
-cookies should keep that name.
+After `signIn` the client keeps the session cookie and sends it back to this explorer only. It keeps only the explorer's
+session cookie (`oys_session` or `oys_session_<network>`); a cookie with another name, such as one set by a proxy or a CDN
+in front of the explorer, is ignored. An explorer you run yourself with another cookie name: pass
+`{ sessionCookie: '<name>' }`.
 
 ## Wallets
 

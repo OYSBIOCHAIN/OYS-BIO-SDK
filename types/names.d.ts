@@ -1,4 +1,4 @@
-// @oysbio/sdk/names: OysBio Names (wallet names such as "arnod07", ERC-721), read only.
+// @oysbio/sdk/names: OysBio Names (wallet names such as "arnold07", ERC-721), read only.
 import type { Chain, PublicClient } from 'viem';
 type Hex = `0x${string}`;
 type ChainArg = 'mainnet' | 'testnet' | Chain | number;

@@ -9,7 +9,7 @@ export const CONTRACTS = {
     swapFactory: '0x3ED545A930D65BA843368Bbf74C6e39Ab4BCdF6D',
     swapRouter: '0xEe7d7d1f9e854e1ac15B91ace9D2813668F58a97',
     nftMarket: '0xb4d4b09F4D6A5c9b02649605d50766eC9d4eB8cc',
-    multiSend: '0x7A0df6218244f87cB6aBF2ad30a1d061e9AFb0C0',
+    multiSend: '0xa45efCe96CBD2bba3C5eaD5C55F9FcDFBC3a3d4a', // OysBioMultiSenderV3 3.0.0, the contract of the Multi-Send page since 24 December 2026
     privateVault: '0x1a0F22d8BF6542006d4011925B016489992d2817',
   },
   testnet: {
@@ -17,7 +17,7 @@ export const CONTRACTS = {
     swapFactory: '0xEC114530621aC2028cf0d5037D96303E251b604c',
     swapRouter: '0xE685e20e8565891F4Dd34823c32005dF10E7B945',
     nftMarket: '0x0c42D73560877Ea1529703f5F5e4701801f64eDd',
-    multiSend: '0x298628015a4359744a57e49153e42D57c6A8cF7b',
+    multiSend: '0xFaEBF9c9955C712Dc1E802eb5C07aAE04858c616', // OysBioMultiSenderV3 3.0.0
     privateVault: '0x4f797342696f2070726976617465207661756c74', // a rule of the node, not a contract: no key exists for it
   },
 };

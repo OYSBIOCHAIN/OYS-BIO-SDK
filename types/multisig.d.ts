@@ -28,7 +28,10 @@ export declare function safeTxHash(args: { chainId: number; safe: string; tx: Sa
 export declare function typedDataJson(td: unknown): string;
 export declare function normalizeSignature(sig: Hex): Hex;
 export declare function signerOf(args: { chainId: number; safe: string; tx: SafeTx; signature: Hex }): Promise<Hex>;
-export declare function packSignatures(sigs: { owner: string; signature: Hex }[], opts?: { executor?: string; threshold?: number }): { signatures: Hex; owners: string[] };
+/** The Safe's "approved" signature (v = 1) of an owner: valid when that owner sends execTransaction or approved the hash on chain with approveHash (a hybrid account owner). */
+export declare function approvedSignature(owner: string): Hex;
+/** kind 'approved' (approveHash on chain) is packed as approvedSignature(owner); usable false (an ECDSA signature of an owner who is now a hybrid account) is left out. */
+export declare function packSignatures(sigs: { owner: string; signature?: Hex; kind?: 'approved' | string; usable?: boolean }[], opts?: { executor?: string; threshold?: number }): { signatures: Hex; owners: string[] };
 /** The execTransaction call that executes a signed SafeTx. */
 export declare function execCall(args: { safe: string; tx: SafeTx; signatures: Hex; chainId?: number }): { to: Hex; data: Hex; chainId?: number };
 export declare function prevOwner(owners: string[], owner: string): Hex;

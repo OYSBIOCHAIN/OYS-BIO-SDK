@@ -618,6 +618,7 @@ test('private: a deposit is a plain transfer to the vault, and one that would be
   const halted = await priv.getPrivateStatus('mainnet', served(infoOf({ state: 'stopped', pause: 123 })));
   assert.deepEqual([halted.state, halted.paused], ['stopped', true]);
   no(parseEther('2'), { ...st, deposits: { ...st.deposits, until: new Date(Date.now() - 1000) } }, /have ended/);
+  no(parseEther('2'), { ...st, deposits: { ...st.deposits, least: parseEther('5') } }, /smallest deposit/);   // the vault's own minimum, when it is above 1 OYS
 });
 
 test('private: registered addresses, and the rules as the vault itself says them', async () => {
@@ -799,10 +800,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.4.7');
+  assert.equal(PKG.version, '0.4.8');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.7/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.8/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {
@@ -872,4 +873,14 @@ test('OYS-1054: explorer client keeps only oys_session cookies; a proxy cookie n
   await z.stats();
   assert.equal(h.seen.at(-1).headers.cookie, 'my_sess=s2');
   assert.throws(() => createExplorerClient({ apiUrl: 'https://explorer.example/api', fetch: h, sessionCookie: 'bad name;' }), /cookie name/);
+});
+
+test('multisig: an owner who approved on chain (approveHash) is packed in the v = 1 form; an unusable ECDSA signature is left out', () => {
+  const o1 = '0x' + '11'.repeat(20), o2 = '0x' + '22'.repeat(20), o3 = '0x' + '33'.repeat(20);
+  const sig = '0x' + 'ab'.repeat(32) + 'cd'.repeat(32) + '1b';
+  assert.equal(multisig.approvedSignature(o1), '0x' + '0'.repeat(24) + '11'.repeat(20) + '0'.repeat(64) + '01');
+  const r = multisig.packSignatures([{ owner: o1, kind: 'approved' }, { owner: o2, signature: sig, usable: false }, { owner: o3, signature: sig }]);
+  assert.deepEqual(r.owners, [o1, o3]);
+  assert.equal(r.signatures, '0x' + multisig.approvedSignature(o1).slice(2) + multisig.normalizeSignature(sig).slice(2));
+  assert.ok(multisig.SAFE_ABI.some((x) => x.name === 'approveHash'), 'the Safe ABI has approveHash');
 });

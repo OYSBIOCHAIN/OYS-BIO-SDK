@@ -1,5 +1,5 @@
 // @oysbio/sdk/names: OysBio Names, read only (contract OysBioNames, its source verified on the explorer). A name is an
-// optional wallet name such as "arnod07": 5 to 10 characters of a-z and 0-9, never starting with "0x", held as an ERC-721
+// optional wallet name such as "arnold07": 5 to 10 characters of a-z and 0-9, never starting with "0x", held as an ERC-721
 // token (collection "OysBio Names", OYSNAME). Every read goes to the chain through a viem public client; nothing here signs
 // or sends. Before sending coins to a name, an app shows the address it resolves to next to the name.
 import { getAddress, isAddress, parseAbi } from 'viem';
@@ -64,7 +64,7 @@ const ZERO = /^0x0{40}$/i;
  * refuses it for ever (a reserved word or the brand). ok: valid and not reserved. reason: a plain sentence, or null when ok.
  */
 export function validateName(input) {
-  if (typeof input !== 'string') return { name: '', valid: false, reserved: false, ok: false, skeleton: '', reason: 'A name is text, for example "arnod07"' };
+  if (typeof input !== 'string') return { name: '', valid: false, reserved: false, ok: false, skeleton: '', reason: 'A name is text, for example "arnold07"' };
   const name = input.trim().toLowerCase();
   let reason = null;
   if (/^0x[0-9a-f]{40}$/.test(name)) reason = 'This is an address, not a name';

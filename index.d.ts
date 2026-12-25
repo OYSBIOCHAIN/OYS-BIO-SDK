@@ -34,7 +34,7 @@ export interface OysbioContracts {
   nftMarket: `0x${string}`;
   /** The vault of private transfers (@oysbio/sdk/private). */
   privateVault: `0x${string}`;
-  /** Multi-Send V2: see @oysbio/sdk/multisend. */
+  /** Multi-Send 3.0 (OysBioMultiSenderV3, refuses a token that delivers less than the list): see @oysbio/sdk/multisend. */
   multiSend: `0x${string}`;
 }
 export declare const CONTRACTS: Record<OysbioNetwork, OysbioContracts>;

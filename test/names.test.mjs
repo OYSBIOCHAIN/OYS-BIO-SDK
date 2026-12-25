@@ -37,22 +37,22 @@ test('names: the contracts are pinned per network in NETWORKS, checksummed, and 
 });
 
 test('names: validateName follows the contract (5-10 of a-z and 0-9, never "0x"), lower-cases and trims, never throws', () => {
-  for (const n of ['arnod07', 'abcde', 'abcdefghij', '12345', 'x0abc', 'o0000']) {
+  for (const n of ['arnold07', 'abcde', 'abcdefghij', '12345', 'x0abc', 'o0000']) {
     const v = validateName(n);
     assert.equal(v.valid, true, n);
     assert.equal(v.ok, true, n);
     assert.equal(v.reason, null, n);
     assert.equal(v.name, n);
   }
-  assert.equal(validateName('  ArNod07 ').name, 'arnod07');
-  assert.equal(validateName('  ArNod07 ').ok, true);
+  assert.equal(validateName('  ArNold07 ').name, 'arnold07');
+  assert.equal(validateName('  ArNold07 ').ok, true);
   const bad = {
     abcd: /5 to 10 characters, this one has 4/,
     abcdefghijk: /5 to 10 characters, this one has 11/,
     '': /5 to 10 characters, this one has 0/,
-    'arn-d07': /only the letters a-z and the digits 0-9/,
+    'arn-ld07': /only the letters a-z and the digits 0-9/,
     'arn d07': /only the letters a-z/,
-    'arnod_7': /only the letters a-z/,
+    'arnold_7': /only the letters a-z/,
     'arnöd07': /only the letters a-z/,
     '0xabcdef': /may not start with "0x"/,
     '0x00000000000000000000000000000000000000aa': /an address, not a name/,
@@ -64,7 +64,7 @@ test('names: validateName follows the contract (5-10 of a-z and 0-9, never "0x")
     assert.match(v.reason, re, n);
     assert.equal(v.skeleton, '');
   }
-  for (const x of [null, undefined, 12345, {}, ['arnod07']]) assert.equal(validateName(x).valid, false);
+  for (const x of [null, undefined, 12345, {}, ['arnold07']]) assert.equal(validateName(x).valid, false);
 });
 
 test('names: reserved words (in look-alike form) and the brand are refused for ever', () => {
@@ -84,24 +84,24 @@ test('names: reserved words (in look-alike form) and the brand are refused for e
 });
 
 test('names: the look-alike form is the contract skeleton (0->o 1->l i->l 5->s 8->b w->vv, then rn->m vv->w cl->d)', () => {
-  assert.equal(nameSkeleton('arnod07'), 'amodo7');
-  assert.equal(nameSkeleton('arn0d07'), 'amodo7');
-  assert.equal(nameSkeleton('amod07'), 'amodo7');
+  assert.equal(nameSkeleton('arnold07'), 'amoldo7');
+  assert.equal(nameSkeleton('arn0ld07'), 'amoldo7');
+  assert.equal(nameSkeleton('amold07'), 'amoldo7');
   for (const n of ['avwxy', 'awvxy', 'avvvxy']) assert.equal(nameSkeleton(n), 'awvxy', n);
   assert.equal(nameSkeleton('vvallet'), 'wallet');
   assert.equal(nameSkeleton('c1ose'), 'dose');
   assert.equal(nameSkeleton('cioud'), 'doud');
   assert.equal(nameSkeleton('85i1x'), 'bsllx');
-  assert.equal(nameSkeleton('ArNod07'), '', 'lower case only, as the contract');
+  assert.equal(nameSkeleton('ArNold07'), '', 'lower case only, as the contract');
   assert.equal(nameSkeleton('abc'), '');
 });
 
 test('names: token id = the name left-aligned in 32 bytes, and back', () => {
-  assert.equal(nameTokenId('arnod07'), BigInt('0x61726e6f643037' + '0'.repeat(50)));
+  assert.equal(nameTokenId('arnold07'), BigInt('0x61726e6f6c643037' + '0'.repeat(48)));
   assert.equal(nameTokenId('abcdefghij'), BigInt('0x6162636465666768696a' + '0'.repeat(44)));
-  for (const n of ['arnod07', '12345', 'abcdefghij', 'admin']) assert.equal(nameOfTokenId(nameTokenId(n)), n);
-  assert.equal(nameOfTokenId(nameTokenId('arnod07').toString()), 'arnod07', 'a decimal string');
-  assert.throws(() => nameTokenId('ArNod07'), /not a valid name/);
+  for (const n of ['arnold07', '12345', 'abcdefghij', 'admin']) assert.equal(nameOfTokenId(nameTokenId(n)), n);
+  assert.equal(nameOfTokenId(nameTokenId('arnold07').toString()), 'arnold07', 'a decimal string');
+  assert.throws(() => nameTokenId('ArNold07'), /not a valid name/);
   assert.throws(() => nameTokenId('abc'), /not a valid name/);
   for (const x of [0n, 1n, -1n, 2n ** 256n, 'zz', BigInt('0x61726e6f643037') /* right-aligned */, BigInt('0x41726e6f643037' + '0'.repeat(50)) /* "Arnod07" */]) assert.equal(nameOfTokenId(x), '', String(x));
 });
@@ -111,8 +111,8 @@ test('names: the ABI has the read functions of the contract, encoded as the cont
   for (const f of NAMES_ABI) assert.ok(['view', 'pure'].includes(f.stateMutability), `${f.name} is a read`);
   const sel = (fn) => decodeFunctionData({ abi: NAMES_ABI, data: fixtures[fn] }).functionName;
   const fixtures = {
-    addressOf: '0xccf1454a0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000761726e6f64303700000000000000000000000000000000000000000000000000',
-    statusOf: '0xf963b3930000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000761726e6f64303700000000000000000000000000000000000000000000000000',
+    addressOf: '0xccf1454a0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000861726e6f6c643037000000000000000000000000000000000000000000000000',
+    statusOf: '0xf963b3930000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000861726e6f6c643037000000000000000000000000000000000000000000000000',
     nameOf: '0xf5c5738200000000000000000000000000000000000000000000000000000000000000aa',
   };
   for (const fn of Object.keys(fixtures)) assert.equal(sel(fn), fn);
@@ -144,39 +144,39 @@ function fakeClient(chain, answers) {
 }
 
 test('names: resolve reads addressOf on the pinned contract of the client chain; null for nobody; throws for a text that is no name', async () => {
-  const { client, calls } = fakeClient(oysbio, { addressOf: ([n]) => (n === 'arnod07' ? ALICE.toLowerCase() : ZERO) });
-  assert.equal(await resolve(client, 'ArNod07'), ALICE);
+  const { client, calls } = fakeClient(oysbio, { addressOf: ([n]) => (n === 'arnold07' ? ALICE.toLowerCase() : ZERO) });
+  assert.equal(await resolve(client, 'ArNold07'), ALICE);
   assert.equal(await resolve(client, 'nobody1'), null);
-  assert.deepEqual(calls[0], { to: MAINNET, data: '0xccf1454a0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000761726e6f64303700000000000000000000000000000000000000000000000000' });
+  assert.deepEqual(calls[0], { to: MAINNET, data: '0xccf1454a0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000861726e6f6c643037000000000000000000000000000000000000000000000000' });
   await assert.rejects(resolve(client, 'ab'), /resolve: "ab" is not a name: A name has 5 to 10/);
   await assert.rejects(resolve(client, ALICE), /an address, not a name/);
   assert.equal(calls.length, 2, 'nothing read for a text that is no name');
   const t = fakeClient(oysbioTestnet, { addressOf: () => BOB });
-  assert.equal(await resolve(t.client, 'arnod07'), BOB);
+  assert.equal(await resolve(t.client, 'arnold07'), BOB);
   assert.equal(t.calls[0].to, TESTNET);
   // another contract, or the chain given as an option
-  await resolve(t.client, 'arnod07', { contract: MAINNET.toLowerCase() });
+  await resolve(t.client, 'arnold07', { contract: MAINNET.toLowerCase() });
   assert.equal(t.calls[1].to, MAINNET);
-  await resolve(t.client, 'arnod07', { chain: 'mainnet' });
+  await resolve(t.client, 'arnold07', { chain: 'mainnet' });
   assert.equal(t.calls[2].to, MAINNET);
-  await assert.rejects(resolve(t.client, 'arnod07', { contract: '0x1234' }), /is not an address/);
+  await assert.rejects(resolve(t.client, 'arnold07', { contract: '0x1234' }), /is not an address/);
   const bare = { readContract: async () => ALICE };
-  await assert.rejects(resolve(bare, 'arnod07'), /pass \{ chain \}/);
-  assert.equal(await resolve(bare, 'arnod07', { chain: oysbio }), ALICE);
-  await assert.rejects(resolve(null, 'arnod07'), /viem public client/);
+  await assert.rejects(resolve(bare, 'arnold07'), /pass \{ chain \}/);
+  assert.equal(await resolve(bare, 'arnold07', { chain: oysbio }), ALICE);
+  await assert.rejects(resolve(null, 'arnold07'), /viem public client/);
 });
 
 test('names: reverse gives the primary name, checked back with addressOf unless verify is false', async () => {
   let back = ALICE;
-  const { client, calls } = fakeClient(oysbio, { nameOf: ([a]) => (a.toLowerCase() === ALICE.toLowerCase() ? 'arnod07' : ''), addressOf: () => back });
-  assert.equal(await reverse(client, ALICE.toLowerCase()), 'arnod07');
+  const { client, calls } = fakeClient(oysbio, { nameOf: ([a]) => (a.toLowerCase() === ALICE.toLowerCase() ? 'arnold07' : ''), addressOf: () => back });
+  assert.equal(await reverse(client, ALICE.toLowerCase()), 'arnold07');
   assert.equal(calls.length, 2);
   assert.equal(await reverse(client, BOB), null);
   assert.equal(calls.length, 3, 'no second read when there is no name');
   back = BOB;
   assert.equal(await reverse(client, ALICE), null, 'a name that resolves elsewhere is not given');
-  assert.equal(await reverse(client, ALICE, { verify: false }), 'arnod07');
-  await assert.rejects(reverse(client, 'arnod07'), /reverse: "arnod07" is not an address/);
+  assert.equal(await reverse(client, ALICE, { verify: false }), 'arnold07');
+  await assert.rejects(reverse(client, 'arnold07'), /reverse: "arnold07" is not an address/);
   await assert.rejects(reverse(client, '0xA459cb73a9b8d8d8201b989647585EEA740C9245'), /is not an address/, 'a wrong checksum is refused');
 });
 
@@ -186,7 +186,7 @@ test('names: info maps statusOf to status, holder, token id, kind and expiry', a
     boughtx: [3, ALICE, NAME_PERMANENT, ''],
     freenam: [3, BOB, now, ''],
     gracex1: [4, BOB, now - 10n, ''],
-    arn0d07: [5, ALICE, NAME_PERMANENT, 'arnod07'],
+    arn0ld07: [5, ALICE, NAME_PERMANENT, 'arnold07'],
     nobody1: [2, ZERO, 0n, ''],
     wallet7: [1, ZERO, 0n, ''],
   };
@@ -201,9 +201,9 @@ test('names: info maps statusOf to status, holder, token id, kind and expiry', a
   assert.equal(g.status, 'grace');
   assert.equal(g.owner, BOB);
   assert.equal(g.resolvesTo, null, 'a name in grace resolves to nobody');
-  const l = await info(client, 'arn0d07');
+  const l = await info(client, 'arn0ld07');
   assert.equal(l.status, 'lookalike');
-  assert.deepEqual(l.conflict, { name: 'arnod07', owner: ALICE });
+  assert.deepEqual(l.conflict, { name: 'arnold07', owner: ALICE });
   assert.equal(l.owner, null);
   assert.equal(l.kind, null);
   const a = await info(client, 'nobody1');
@@ -220,7 +220,7 @@ test('names: info maps statusOf to status, holder, token id, kind and expiry', a
   assert.match(i.reason, /5 to 10/);
   assert.equal(calls.length, n, 'nothing read for a text that is no name');
   const odd = fakeClient(oysbio, { statusOf: () => [9, ZERO, 0n, ''] });
-  await assert.rejects(info(odd.client, 'arnod07'), /unknown status 9/);
+  await assert.rejects(info(odd.client, 'arnold07'), /unknown status 9/);
   assert.deepEqual(NAME_STATUS, ['invalid', 'reserved', 'available', 'active', 'grace', 'lookalike']);
 });
 

@@ -1,7 +1,7 @@
 // @oysbio/sdk/private: private transfers on OysBio Chain (docs.oys.bio/private-transactions), an optional service next to the chain. On the
-// mainnet it is a trial with limits and an end date, audited internally (an external audit will be commissioned once funding is available),
-// and not offered in every country. Private from the public, the explorer and the validators. Not anonymous: an offline disclosure key can
-// open a single transfer when the law requires it.
+// mainnet it is a trial with limits and without a fixed end (announced on oys.bio/announcements before deposits stop), audited internally
+// (an external audit will be commissioned once funding is available), and not offered in every country. Private from the public, the
+// explorer and the validators. Not anonymous: an offline disclosure key can open a single transfer when the law requires it.
 //
 // What a program can do here: read the state and the limits, see whether an address can be paid privately, and build the deposit of a wallet.
 // Sending and withdrawing need a zero-knowledge proof and the keys of the owner: the OysBio App makes them (privatePageOf), this SDK does not.
@@ -94,6 +94,7 @@ export function privateDepositCall(chainOrName, amount, status) {
     const d = status.deposits;
     if (d && d.until.getTime() <= Date.now()) throw new Error('deposits have ended');
     if (d && d.room !== null && amount > d.room) throw new Error('the vault has no room for this amount');
+    if (d && typeof d.least === 'bigint' && amount < d.least) throw new Error('the amount is below the smallest deposit of the vault');
   }
   return { to: getAddress(privateVaultOf(chainOrName)), value: amount, data: '0x', chainId: networkOf(chainOrName).id };
 }

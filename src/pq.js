@@ -1,6 +1,6 @@
 // @oysbio/sdk/pq: hybrid accounts (transaction type 0x50, hybrid signatures: ECDSA + ML-DSA-44), for tools that read,
-// decode or send such transactions. The Testnet (chain 69798) schedules them from block 1,200,000 and the Mainnet (chain
-// 69797) after the Testnet, at a block announced with its node release. Nothing here assumes either: readPQAccount reports
+// decode or send such transactions. They are active on the Testnet (chain 69798) since block 920,000 and on the Mainnet
+// (chain 69797) since block 840,000. Nothing here assumes a fork block: readPQAccount reports
 // what the node you ask says (active, forkBlock). Nothing here changes how the ordinary chain definitions behave (use
 // withPQ(chain) to opt in).
 //

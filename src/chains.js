@@ -7,7 +7,7 @@ export const NETWORKS = {
     rpcUrl: 'https://rpc.oys.bio', rpcUrls: ['https://rpc.oys.bio', 'https://rpc2.oys.bio'], wsUrl: 'wss://rpc.oys.bio/ws',
     explorerUrl: 'https://explorer.oys.bio', explorerPath: '',
     multicall3: { address: '0xcA11bde05977b3631167028862bE2a173976CA11', blockCreated: 192873 },
-    // OysBio Names (wallet names such as "arnod07", ERC-721): see @oysbio/sdk/names.
+    // OysBio Names (wallet names such as "arnold07", ERC-721): see @oysbio/sdk/names.
     names: { address: '0xa459cb73a9b8d8d8201b989647585EEA740C9245', version: '1.6.0', blockCreated: 791704 },
   },
   testnet: {

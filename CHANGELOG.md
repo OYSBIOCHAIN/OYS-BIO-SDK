@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.8 (25 December 2026)
+
+### Changed
+
+- Docs: hybrid account status, entry-point table, example name arnold07 in README and error text.
+- `contractsOf().multiSend` is now Multi-Send 3.0 (OysBioMultiSenderV3) on both networks: Mainnet
+  `0xa45efCe96CBD2bba3C5eaD5C55F9FcDFBC3a3d4a`, Testnet `0xFaEBF9c9955C712Dc1E802eb5C07aAE04858c616`.
+- `/multisig`: `approvedSignature(owner)`; `packSignatures` takes `kind: 'approved'` and `usable: false`; `SAFE_ABI` has
+  `approveHash`, for Safe owners who are hybrid accounts. The TypeScript types follow.
+- `privateDepositCall` also refuses an amount below the vault's own smallest deposit (`deposits.least`).
+- README: the wallet examples create the account first and pass it to `createWalletClient`; the session cookie paragraph
+  matches the code (`oys_session` or `oys_session_<network>`, other names through `{ sessionCookie }`).
+- Mainnet hybrid accounts active since block 840,000 (25 December 2026); the package description and the header comment
+  of `@oysbio/sdk/pq` no longer call them Testnet only.
+
 ## 0.4.7 (24 December 2026)
 
 ### Added
@@ -32,7 +47,7 @@
 
 ### Added
 
-- `@oysbio/sdk/names` (read only): OysBio Names, wallet names such as `arnod07`. `resolve(client, name)` gives the address,
+- `@oysbio/sdk/names` (read only): OysBio Names, wallet names such as `arnold07`. `resolve(client, name)` gives the address,
   `reverse(client, address)` the primary name (checked back), `info(client, name)` the status, holder, token id, kind (free or
   bought) and expiry, `available(client, name)` whether it can be registered now, and `validateName(name)` checks a name
   without the chain. `NETWORKS.<network>.names` pins the contract of each network (Mainnet 1.5.0, Testnet 1.4.0), and the
