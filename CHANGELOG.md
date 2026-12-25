@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.9 (26 December 2026)
+
+### Added
+
+- Faucet proof of work (OYS-311). `requestFaucet(address)` reads `GET /faucet` first; when it shows `pow`, it finds a
+  nonce so that sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") starts with `pow.bits` zero bits, on
+  the server clock (`pow.serverTime`), and sends `{ address, pow: { ts, nonce } }`. Without `pow` the request is `{ address }`
+  as before. The CLI `oysbio faucet <address>` uses it. The solver is exported as `solveFaucetPow`, with types.
+
 ## 0.4.8 (25 December 2026)
 
 ### Changed

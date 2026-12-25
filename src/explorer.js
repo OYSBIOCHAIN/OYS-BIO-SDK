@@ -1,4 +1,4 @@
-import { getAddress } from 'viem';
+import { getAddress, sha256, stringToBytes } from 'viem';
 import { createSiweMessage } from 'viem/siwe';
 
 export class ExplorerError extends Error {
@@ -31,6 +31,26 @@ function sessionCookie(headers, name) {
   };
   const pick = all.find(ok);
   return pick ? pick.split(';')[0].trim() : '';
+}
+
+// Faucet proof of work (OYS-311, 26 Dec 2026). When GET /faucet shows pow = { bits, chainId, serverTime, windowSeconds },
+// a request carries pow = { ts, nonce }: sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") must start with
+// `bits` zero bits, and ts must be within windowSeconds of the server clock. The same rule as the explorer and
+// faucet.oys.bio. No third party, no tracking; 16 bits take well under a second.
+const RE_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const zeroBits = (b) => { let n = 0; for (const x of b) { if (x === 0) { n += 8; continue; } return n + Math.clz32(x) - 24; } return n; };
+export async function solveFaucetPow({ chainId, address, bits, ts = Math.floor(Date.now() / 1000), maxTries = 2 ** 32 } = {}) {
+  const b = Number(bits), id = Number(chainId), t = Number(ts);
+  if (!Number.isInteger(b) || b < 1 || b > 32) throw new ExplorerError(`The faucet asks for a proof of work of ${bits} bits, which this SDK cannot do (1 to 32).`, 0, null);
+  if (!Number.isInteger(id) || id <= 0) throw new ExplorerError('solveFaucetPow: chainId must be a positive whole number', 0, null);
+  if (!Number.isInteger(t) || t <= 0) throw new ExplorerError('solveFaucetPow: ts must be a Unix time in seconds', 0, null);
+  if (!RE_ADDRESS.test(String(address))) throw new ExplorerError('solveFaucetPow: address must be 0x followed by 40 hex characters', 0, null);
+  const head = `oysbio-faucet:${id}:${String(address).toLowerCase()}:${t}:`;
+  for (let n = 0; n < maxTries; n++) {
+    if (zeroBits(sha256(stringToBytes(head + n), 'bytes')) >= b) return { ts: t, nonce: String(n) };
+    if (n % 20000 === 19999) await new Promise((r) => setTimeout(r, 0)); // let timers and I/O run
+  }
+  throw new ExplorerError('The faucet proof of work could not be finished; try again.', 0, null);
 }
 
 export function createExplorerClient(opts = {}) {
@@ -117,7 +137,17 @@ export function createExplorerClient(opts = {}) {
 
     // faucet (testnet)
     faucet: () => get('/faucet'),
-    requestFaucet: (address) => post('/faucet', { address }),
+    // reads GET /faucet first; when it asks for a proof of work (OYS-311), solves it with the server's clock and sends it
+    requestFaucet: async (address) => {
+      const info = await get('/faucet').catch((e) => { if (e && e.status === 404) return null; throw e; });
+      const p = info && info.pow;
+      const to = String(address ?? '').trim();
+      // no proof of work asked, or an address the server refuses anyway (its 400 names the problem)
+      if (!p || !(Number(p.bits) > 0) || !RE_ADDRESS.test(to)) return post('/faucet', { address });
+      const skew = Number.isInteger(p.serverTime) ? p.serverTime - Math.floor(Date.now() / 1000) : 0;
+      const pow = await solveFaucetPow({ chainId: p.chainId, address: to, bits: p.bits, ts: Math.floor(Date.now() / 1000) + skew });
+      return post('/faucet', { address: to, pow });
+    },
 
     // private transactions (testnet)
     privacy: () => get('/privacy'),

@@ -800,10 +800,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.4.8');
+  assert.equal(PKG.version, '0.4.9');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.8/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.9/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {
@@ -883,4 +883,63 @@ test('multisig: an owner who approved on chain (approveHash) is packed in the v 
   assert.deepEqual(r.owners, [o1, o3]);
   assert.equal(r.signatures, '0x' + multisig.approvedSignature(o1).slice(2) + multisig.normalizeSignature(sig).slice(2));
   assert.ok(multisig.SAFE_ABI.some((x) => x.name === 'approveHash'), 'the Safe ABI has approveHash');
+});
+
+test('OYS-311: requestFaucet solves the proof of work the faucet asks for, on the server clock; none asked, none sent', async () => {
+  const { createHash } = await import('node:crypto');
+  // the server's check (explorer/lib/faucet.js checkPow), written out again on purpose
+  const serverZeroBits = (hex) => { let n = 0; for (const c of hex) { const v = parseInt(c, 16); if (v === 0) { n += 4; continue; } return n + Math.clz32(v) - 28; } return n; };
+  const A = '0x' + 'aB'.repeat(20);
+  const serverTime = Math.floor(Date.now() / 1000) + 300; // a server clock 5 minutes ahead
+  const f = fakeFetch([
+    { path: '/api/faucet', reply: { body: { available: true, pow: { algorithm: 'sha256', bits: 12, windowSeconds: 600, chainId: 69798, serverTime } } } },
+    { method: 'POST', path: '/api/faucet', reply: { body: { ok: true, txHash: '0x' + '11'.repeat(32), amount: '2' } } },
+  ]);
+  const x = createExplorerClient({ chain: oysbioTestnet, fetch: f, apiKey: '' });
+  const r = await x.requestFaucet(` ${A} `);
+  assert.equal(r.ok, true);
+  assert.deepEqual(f.seen.map((s) => s.method), ['GET', 'POST']);
+  const body = JSON.parse(f.seen[1].body);
+  assert.equal(body.address, A);
+  assert.ok(Math.abs(body.pow.ts - serverTime) <= 5, 'ts follows the server clock');
+  assert.match(body.pow.nonce, /^[0-9]{1,16}$/);
+  const h = createHash('sha256').update(`oysbio-faucet:69798:${A.toLowerCase()}:${body.pow.ts}:${body.pow.nonce}`).digest('hex');
+  assert.ok(serverZeroBits(h) >= 12, `the server accepts it (${h})`);
+
+  // no pow in GET /faucet: the request is { address } only, as before
+  const g = fakeFetch([{ path: '/api/faucet', reply: { body: { available: true } } }]);
+  await createExplorerClient({ chain: oysbioTestnet, fetch: g, apiKey: '' }).requestFaucet(A);
+  assert.deepEqual(JSON.parse(g.seen.at(-1).body), { address: A });
+  // an address the server refuses anyway is sent as it is, so its 400 names the problem
+  const k = fakeFetch([
+    { path: '/api/faucet', reply: { body: { pow: { bits: 12, chainId: 69798, serverTime } } } },
+    { method: 'POST', path: '/api/faucet', reply: { status: 400, body: { error: 'Enter a wallet address (0x followed by 40 hex characters).' } } },
+  ]);
+  await assert.rejects(createExplorerClient({ chain: oysbioTestnet, fetch: k, apiKey: '' }).requestFaucet('0x1234'), (e) => e.status === 400 && /wallet address/.test(e.message));
+  assert.deepEqual(JSON.parse(k.seen.at(-1).body), { address: '0x1234' });
+  // GET /faucet answering 404 (an explorer without the faucet): the POST still goes out and its answer counts
+  const m = fakeFetch([{ path: '/api/faucet', reply: { status: 404, body: { error: 'Not found' } } }, { method: 'POST', path: '/api/faucet', reply: { status: 404, body: { error: 'Not found' } } }]);
+  await assert.rejects(createExplorerClient({ chain: oysbio, fetch: m, apiKey: '' }).requestFaucet(A), (e) => e.status === 404);
+  // other GET errors are passed on
+  const n = fakeFetch([{ path: '/api/faucet', reply: { status: 429, body: { error: 'Too many requests' } } }]);
+  await assert.rejects(createExplorerClient({ chain: oysbioTestnet, fetch: n, apiKey: '' }).requestFaucet(A), (e) => e.status === 429);
+  assert.equal(n.seen.length, 1);
+});
+
+test('OYS-311: solveFaucetPow matches the server rule and refuses bad input', async () => {
+  const { createHash } = await import('node:crypto');
+  const A = '0x' + 'cd'.repeat(20);
+  const s = await sdk.solveFaucetPow({ chainId: 69798, address: A, bits: 16, ts: 1767000000 });
+  assert.equal(s.ts, 1767000000);
+  const h = createHash('sha256').update(`oysbio-faucet:69798:${A}:1767000000:${s.nonce}`).digest('hex');
+  assert.ok(h.startsWith('0000'), h);
+  // the first nonce that works: every smaller one fails
+  for (let i = 0; i < Number(s.nonce); i += Math.max(1, Math.floor(Number(s.nonce) / 50))) {
+    assert.ok(!createHash('sha256').update(`oysbio-faucet:69798:${A}:1767000000:${i}`).digest('hex').startsWith('0000'));
+  }
+  await assert.rejects(sdk.solveFaucetPow({ chainId: 69798, address: A, bits: 0 }), /cannot do/);
+  await assert.rejects(sdk.solveFaucetPow({ chainId: 69798, address: A, bits: 40 }), /cannot do/);
+  await assert.rejects(sdk.solveFaucetPow({ chainId: 0, address: A, bits: 8 }), /chainId/);
+  await assert.rejects(sdk.solveFaucetPow({ chainId: 69798, address: '0x12', bits: 8 }), /address/);
+  await assert.rejects(sdk.solveFaucetPow({ chainId: 69798, address: A, bits: 30, maxTries: 10 }), /could not be finished/);
 });
