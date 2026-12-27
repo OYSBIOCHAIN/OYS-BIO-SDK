@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://docs.oys.bio/sdk"><img src=".github/assets/oysbio-sdk-github-banner.jpg" alt="@oysbio/sdk: build on OysBio Chain. Wait for Safe, not for luck." width="100%"></a>
+  <a href="https://docs.oys.bio/sdk"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/oysbio-sdk-github-banner.jpg" alt="@oysbio/sdk: build on OysBio Chain. Wait for Safe, not for luck." width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="#install"><img src=".github/assets/pill-npminstall.png" alt="npm install @oysbio/sdk" height="40"></a>&nbsp;
-  <a href="https://docs.oys.bio/sdk"><img src=".github/assets/pill-sdkdocs.png" alt="SDK docs" height="40"></a>&nbsp;
-  <a href="https://www.npmjs.com/package/@oysbio/sdk"><img src=".github/assets/pill-npmpkg.png" alt="npm package" height="40"></a>&nbsp;
-  <a href="https://github.com/OYSBIOCHAIN/OYS-BIO-CHAIN"><img src=".github/assets/pill-chainrepo.png" alt="OYS-BIO-CHAIN" height="40"></a>
+  <a href="#install"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/pill-npminstall.png" alt="npm install @oysbio/sdk" height="40"></a>&nbsp;
+  <a href="https://docs.oys.bio/sdk"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/pill-sdkdocs.png" alt="SDK docs" height="40"></a>&nbsp;
+  <a href="https://www.npmjs.com/package/@oysbio/sdk"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/pill-npmpkg.png" alt="npm package" height="40"></a>&nbsp;
+  <a href="https://github.com/OYSBIOCHAIN/OYS-BIO-CHAIN"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/pill-chainrepo.png" alt="OYS-BIO-CHAIN" height="40"></a>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <a href="https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/actions/workflows/ci.yml"><img src="https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/types-included-0c5f5a" alt="TypeScript types included">
   <img src="https://img.shields.io/badge/dependencies-0-072e2b" alt="No dependencies">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0c5f5a" alt="License: MIT"></a>
+  <a href="https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0c5f5a" alt="License: MIT"></a>
 </p>
 
 <br>
@@ -372,7 +372,7 @@ refused instead of rounded. `describeTx` and `describeAction` name approvals (`a
 `setApprovalForAll`) and `transferFrom`, with a `warn` for every approval and a stronger one for an unlimited approval.
 `callFor` (with `contract`), `createSafeCall`, `execCall`, `scheduleTx`, `executeTx` and `cancelTx` take `chainId`.
 `executeTx({ attachValue: true })` sends the coins of the action with the call, for a timelock that holds none.
-All changes are in [CHANGELOG.md](CHANGELOG.md).
+All changes are in [CHANGELOG.md](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/blob/main/CHANGELOG.md).
 
 0.4.3 (fixes from an internal review): `waitForSafe` throws when the transaction reverted after a reorg instead of reporting it; `isSafe` checks the receipt block and the Safe block twice and answers false when servers disagree
 as safe; the Multi-Send helpers refuse a row that did not pass the check, an empty batch and a gas estimate that is not a
@@ -389,28 +389,28 @@ npm test        # offline tests: chains, explorer client, finality, verification
 
 | Path | Content |
 | :-- | :-- |
-| [`src/`](src) | The SDK (`index.js` for browsers and Node, `node.js` adds verification); `core/` holds the Multi-Send, multisig and governance modules shared with the explorer |
-| [`bin/`](bin) | The `oysbio` command line |
-| [`types/`](types), [`index.d.ts`](index.d.ts), [`node.d.ts`](node.d.ts) | TypeScript declarations |
-| [`test/`](test) | Offline tests and small Foundry and Hardhat build-info fixtures |
+| [`src/`](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/src) | The SDK (`index.js` for browsers and Node, `node.js` adds verification); `core/` holds the Multi-Send, multisig and governance modules shared with the explorer |
+| [`bin/`](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/bin) | The `oysbio` command line |
+| [`types/`](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/types), [`index.d.ts`](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/index.d.ts), [`node.d.ts`](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/node.d.ts) | TypeScript declarations |
+| [`test/`](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/test) | Offline tests and small Foundry and Hardhat build-info fixtures |
 
 **Releases.** Raise `version` in `package.json` and push to `main`: the
-[Publish workflow](.github/workflows/publish.yml) runs the tests, publishes the new version to
+[Publish workflow](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/tree/main/.github/workflows/publish.yml) runs the tests, publishes the new version to
 [npm](https://www.npmjs.com/package/@oysbio/sdk) and creates the tag and GitHub release `v<version>`. A push that does
 not change the version publishes nothing.
 
 ## License and security
 
-MIT, see [LICENSE](LICENSE). The OYS BIO CHAIN name and logo are trademarks of OysBio and are not covered by the MIT
-licence. Found a vulnerability? Please do not open a public issue: see [SECURITY.md](SECURITY.md).
+MIT, see [LICENSE](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/blob/main/LICENSE). The OYS BIO CHAIN name and logo are trademarks of OysBio and are not covered by the MIT
+licence. Found a vulnerability? Please do not open a public issue: see [SECURITY.md](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/blob/main/SECURITY.md).
 
 <br>
 
 <p align="center">
   <a href="https://oys.bio">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/oys-bio-chain-symbol-on-dark-256.png">
-      <img src=".github/assets/oys-bio-chain-symbol-on-light-256.png" alt="OYS BIO CHAIN" width="64">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/oys-bio-chain-symbol-on-dark-256.png">
+      <img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/oys-bio-chain-symbol-on-light-256.png" alt="OYS BIO CHAIN" width="64">
     </picture>
   </a>
   <br>

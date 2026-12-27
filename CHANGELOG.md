@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.11 (27 December 2026)
+
+### Changed
+
+- Docs only: the pictures and links in the README use full addresses, so the page reads the same on npm, unpkg and
+  GitHub. Clearer package description and more keywords. No function changed.
+
 ## 0.4.10 (27 December 2026)
 
 ### Changed
