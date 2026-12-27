@@ -802,10 +802,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.5.0');
+  assert.equal(PKG.version, '0.5.1');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.5\.0/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.5\.1/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {
@@ -926,6 +926,24 @@ test('OYS-311: requestFaucet solves the proof of work the faucet asks for, on th
   const n = fakeFetch([{ path: '/api/faucet', reply: { status: 429, body: { error: 'Too many requests' } } }]);
   await assert.rejects(createExplorerClient({ chain: oysbioTestnet, fetch: n, apiKey: '' }).requestFaucet(A), (e) => e.status === 429);
   assert.equal(n.seen.length, 1);
+});
+
+test('requestFaucet solves the scrypt proof of work and sends alg, on the server clock', async () => {
+  const { scryptSync } = await import('node:crypto');
+  const A = '0x' + 'aB'.repeat(20);
+  const serverTime = Math.floor(Date.now() / 1000) + 300;
+  const pow = { algorithm: 'scrypt', bits: 4, salt: 'oysbio-faucet-v2', N: 1024, r: 8, p: 1, windowSeconds: 1800, chainId: 69798, serverTime };
+  const f = fakeFetch([{ path: '/api/faucet', reply: { body: { available: true, pow } } }, { method: 'POST', path: '/api/faucet', reply: { body: { ok: true } } }]);
+  await createExplorerClient({ chain: oysbioTestnet, fetch: f, apiKey: '' }).requestFaucet(A);
+  const { pow: sent } = JSON.parse(f.seen[1].body);
+  assert.equal(sent.alg, 'scrypt');
+  assert.ok(Math.abs(sent.ts - serverTime) <= 5);
+  const h = scryptSync(`oysbio-faucet:69798:${A.toLowerCase()}:${sent.ts}:${sent.nonce}`, 'oysbio-faucet-v2', 32, { N: 1024, r: 8, p: 1 });
+  assert.ok(h[0] < 16, 'node\'s own scrypt agrees');
+  const base = { chainId: 69798, address: A, bits: 4, algorithm: 'scrypt', salt: 's', N: 1024, r: 8, p: 1 };
+  await assert.rejects(sdk.solveFaucetPow({ ...base, N: 2 ** 20 }), /cannot do/, 'a server cannot ask for any amount of memory');
+  await assert.rejects(sdk.solveFaucetPow({ ...base, N: 1000 }), /cannot do/);
+  await assert.rejects(sdk.solveFaucetPow({ ...base, algorithm: 'other' }), /update @oysbio\/sdk/);
 });
 
 test('OYS-311: solveFaucetPow matches the server rule and refuses bad input', async () => {

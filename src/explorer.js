@@ -1,5 +1,6 @@
 import { getAddress, sha256, stringToBytes } from 'viem';
 import { createSiweMessage } from 'viem/siwe';
+import { scrypt } from './faucet-scrypt.js';
 
 export class ExplorerError extends Error {
   constructor(message, status, body) {
@@ -36,16 +37,30 @@ function sessionCookie(headers, name) {
 // Faucet proof of work (OYS-311, 26 Dec 2026). When GET /faucet shows pow = { bits, chainId, serverTime, windowSeconds },
 // a request carries pow = { ts, nonce }: sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") must start with
 // `bits` zero bits, and ts must be within windowSeconds of the server clock. The same rule as the explorer and
-// faucet.oys.bio. No third party, no tracking; 16 bits take well under a second.
+// faucet.oys.bio. No third party, no tracking.
+// Since 28 Dec 2026 pow.algorithm can be 'scrypt': the same text through scrypt (pow.salt, N, r, p, 32 bytes), sent as
+// { alg: 'scrypt', ts, nonce }. It needs memory, and takes about 20 seconds on one thread for 9 bits.
 const RE_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const zeroBits = (b) => { let n = 0; for (const x of b) { if (x === 0) { n += 8; continue; } return n + Math.clz32(x) - 24; } return n; };
-export async function solveFaucetPow({ chainId, address, bits, ts = Math.floor(Date.now() / 1000), maxTries = 2 ** 32 } = {}) {
+export async function solveFaucetPow({ chainId, address, bits, ts = Math.floor(Date.now() / 1000), maxTries = 2 ** 32, algorithm = 'sha256', salt, N, r, p } = {}) {
   const b = Number(bits), id = Number(chainId), t = Number(ts);
   if (!Number.isInteger(b) || b < 1 || b > 32) throw new ExplorerError(`The faucet asks for a proof of work of ${bits} bits, which this SDK cannot do (1 to 32).`, 0, null);
   if (!Number.isInteger(id) || id <= 0) throw new ExplorerError('solveFaucetPow: chainId must be a positive whole number', 0, null);
   if (!Number.isInteger(t) || t <= 0) throw new ExplorerError('solveFaucetPow: ts must be a Unix time in seconds', 0, null);
   if (!RE_ADDRESS.test(String(address))) throw new ExplorerError('solveFaucetPow: address must be 0x followed by 40 hex characters', 0, null);
   const head = `oysbio-faucet:${id}:${String(address).toLowerCase()}:${t}:`;
+  if (algorithm === 'scrypt') {
+    const whole = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
+    // at most 64 MB a try, whatever the server asks
+    if (typeof salt !== 'string' || !whole(N, 65536) || (N & (N - 1)) !== 0 || N < 2 || !whole(r, 8) || !whole(p, 4) || b > 20) throw new ExplorerError('The faucet asks for a proof of work this SDK cannot do.', 0, null);
+    const s = stringToBytes(salt);
+    for (let n = 0; n < maxTries; n++) {
+      if (zeroBits(scrypt(stringToBytes(head + n), s, N, r, p)) >= b) return { alg: 'scrypt', ts: t, nonce: String(n) };
+      if (n % 4 === 3) await new Promise((ok) => setTimeout(ok, 0));
+    }
+    throw new ExplorerError('The faucet proof of work could not be finished; try again.', 0, null);
+  }
+  if (algorithm !== 'sha256') throw new ExplorerError(`The faucet asks for a proof of work (${algorithm}) this SDK does not know; update @oysbio/sdk.`, 0, null);
   for (let n = 0; n < maxTries; n++) {
     if (zeroBits(sha256(stringToBytes(head + n), 'bytes')) >= b) return { ts: t, nonce: String(n) };
     if (n % 20000 === 19999) await new Promise((r) => setTimeout(r, 0)); // let timers and I/O run
@@ -145,7 +160,7 @@ export function createExplorerClient(opts = {}) {
       // no proof of work asked, or an address the server refuses anyway (its 400 names the problem)
       if (!p || !(Number(p.bits) > 0) || !RE_ADDRESS.test(to)) return post('/faucet', { address });
       const skew = Number.isInteger(p.serverTime) ? p.serverTime - Math.floor(Date.now() / 1000) : 0;
-      const pow = await solveFaucetPow({ chainId: p.chainId, address: to, bits: p.bits, ts: Math.floor(Date.now() / 1000) + skew });
+      const pow = await solveFaucetPow({ chainId: p.chainId, address: to, bits: p.bits, ts: Math.floor(Date.now() / 1000) + skew, algorithm: p.algorithm, salt: p.salt, N: p.N, r: p.r, p: p.p });
       return post('/faucet', { address: to, pow });
     },
 

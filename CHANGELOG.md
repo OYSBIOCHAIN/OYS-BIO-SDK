@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (28 December 2026)
+
+### Changed
+
+- `requestFaucet` and `npx oysbio faucet` solve the Testnet faucet's new proof of work (scrypt). It takes about 20 seconds
+  on average. Earlier versions are refused by the faucet with a message that asks for this update; nothing else changed.
+
 ## 0.5.0 (27 December 2026)
 
 ### Changed

@@ -153,8 +153,8 @@ export interface ExplorerClient {
   me(): Promise<{ address: string | null }>;
   verify(args: { address: string; compilerVersion: string; contractName: string; standardJson: object | string }): Promise<any>;
 }
-/** The faucet proof of work (OYS-311): a nonce so that sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") starts with `bits` zero bits. requestFaucet() calls it for you. */
-export declare function solveFaucetPow(args: { chainId: number; address: string; bits: number; /** Unix seconds on the server clock (default: now). */ ts?: number; maxTries?: number }): Promise<{ ts: number; nonce: string }>;
+/** The faucet proof of work (OYS-311): a nonce so that sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") starts with `bits` zero bits; with algorithm 'scrypt' the same text goes through scrypt (salt, N, r, p from the faucet's pow). requestFaucet() calls it for you. */
+export declare function solveFaucetPow(args: { chainId: number; address: string; bits: number; /** Unix seconds on the server clock (default: now). */ ts?: number; maxTries?: number; algorithm?: 'sha256' | 'scrypt'; salt?: string; N?: number; r?: number; p?: number }): Promise<{ alg?: 'scrypt'; ts: number; nonce: string }>;
 export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: string; fetch?: typeof fetch; /** Explorer API key (X-API-Key). Without it, OYSBIO_API_KEY is used, but only for https addresses on oys.bio. */ apiKey?: string; /** Name of the explorer's session cookie when it is not oys_session or oys_session_<network>; other cookies are never kept. */ sessionCookie?: string }): ExplorerClient;
 
 export declare function getSafeBlock(client: PublicClient): Promise<{ number: bigint; hash: `0x${string}`; timestamp: bigint } | null>;
