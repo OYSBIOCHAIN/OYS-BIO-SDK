@@ -1,4 +1,4 @@
-// @oysbio/sdk/market: the OysBio NFT market (OysBioNFTMarketV2, nft.oys.bio). Fixed-price sales of ERC-721 NFTs for the
+// @oysbio/sdk/market: the OysBio NFT market (OysBioNFTMarketV3, nft.oys.bio). Fixed-price sales of ERC-721 NFTs for the
 // native coin. Every function that changes something returns a plain call { to, value, data, chainId } for the wallet to
 // send; nothing here signs or sends. chainId binds the call to one network: a wallet signs it for that chain only.
 import { encodeFunctionData, getAddress, parseAbi } from 'viem';
@@ -6,23 +6,23 @@ import { CONTRACTS, contractsOf } from './contracts.js';
 import { networkOf } from './chains.js';
 
 export const MARKET_ABI = parseAbi([
-  'function list(address collection, uint256 tokenId, uint256 price, uint64 expires)',
+  'function list(address collection, uint256 tokenId, uint256 price, uint64 expires) returns (uint64 id)',
   'function cancel(address collection, uint256 tokenId)',
-  'function buy(address collection, uint256 tokenId) payable',
+  'function buy(address collection, uint256 tokenId, uint64 id) payable',
   'function withdraw()',
-  'function listings(address collection, uint256 tokenId) view returns (address seller, uint64 expires, uint16 feeBps, uint16 royaltyBps, uint128 price)',
+  'function listings(address collection, uint256 tokenId) view returns (address seller, uint64 expires, uint16 feeBps, uint16 royaltyBps, uint128 price, uint64 id, uint64 registration)',
   'function isLive(address collection, uint256 tokenId) view returns (bool)',
   'function credits(address account) view returns (uint256)',
   'function feeBps() view returns (uint16)',
   'function paused() view returns (bool)',
   'function VERSION() view returns (string)',
-  'event Listed(address indexed collection, uint256 indexed tokenId, address indexed seller, uint256 price, uint64 expires)',
+  'event Listed(address indexed collection, uint256 indexed tokenId, address indexed seller, uint256 price, uint64 expires, uint64 id)',
   'event Cancelled(address indexed collection, uint256 indexed tokenId, address indexed seller)',
   'event Sold(address indexed collection, uint256 indexed tokenId, address indexed seller, address buyer, uint256 price, uint256 fee, address royaltyReceiver, uint256 royalty)',
   'event Credited(address indexed account, uint256 amount)',
   'event Withdrawn(address indexed account, uint256 amount)',
   'error IsPaused()', 'error BadPrice()', 'error BadExpiry()', 'error NotOwner()', 'error NotApproved()', 'error NotListed()', 'error WrongPayment()',
-  'error Expired()', 'error Stale()', 'error NotDelivered()', 'error NothingToWithdraw()', 'error WithdrawFailed()',
+  'error Expired()', 'error Stale()', 'error ListingChanged()', 'error NotDelivered()', 'error NothingToWithdraw()', 'error WithdrawFailed()',
 ]);
 const NFT_ABI = parseAbi(['function approve(address to, uint256 tokenId)']);
 
@@ -31,6 +31,13 @@ const id = (v) => {
   if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new Error('tokenId above 2^53 must be a string or a bigint, not a JavaScript number');
   const n = BigInt(v);
   if (n < 0n || n >= 1n << 256n) throw new Error('tokenId must be a number from 0');
+  return n;
+};
+// the number of a listing, from getListing; the first one is 1
+const listingNumber = (v) => {
+  let n = 0n;
+  try { n = typeof v === 'number' && !Number.isSafeInteger(v) ? 0n : BigInt(v); } catch { /* refused below */ }
+  if (n < 1n || n >= 1n << 64n) throw new Error('listingId must be the listingId of the listing you read (getListing)');
   return n;
 };
 const wei = (v) => {
@@ -66,8 +73,9 @@ function chainIdOf(market, chain) {
 export const marketOf = (chainOrName) => contractsOf(chainOrName).nftMarket;
 
 /**
- * One listing, or null when there is none: { seller, price, expires, maxFeeBps, maxRoyaltyBps, live }. `live` says whether
- * it can be bought right now (not expired, the NFT still with the seller and approved, the market not paused).
+ * One listing, or null when there is none: { seller, price, expires, maxFeeBps, maxRoyaltyBps, listingId, registration, live }.
+ * `listingId` is what a purchase names. `registration` is, for an OysBio name, the block that name was registered in (else 0).
+ * `live` says whether it can be bought right now (not expired, the NFT still with the seller and approved, the market not paused).
  */
 export async function getListing(client, { collection, tokenId, market = marketOf(client.chain) }) {
   const address = getAddress(market);
@@ -76,9 +84,9 @@ export async function getListing(client, { collection, tokenId, market = marketO
     client.readContract({ address, abi: MARKET_ABI, functionName: 'listings', args }),
     client.readContract({ address, abi: MARKET_ABI, functionName: 'isLive', args }),
   ]);
-  const [seller, expires, maxFeeBps, maxRoyaltyBps, price] = l;
+  const [seller, expires, maxFeeBps, maxRoyaltyBps, price, listingId, registration] = l;
   if (/^0x0{40}$/.test(seller)) return null;
-  return { seller, price, expires: expires ? Number(expires) : null, maxFeeBps, maxRoyaltyBps, live };
+  return { seller, price, expires: expires ? Number(expires) : null, maxFeeBps, maxRoyaltyBps, listingId, registration: Number(registration), live };
 }
 
 /** The least the seller gets from a sale: the price less the highest fee and royalty this listing can pay. */
@@ -95,8 +103,8 @@ export function listCalls({ market, collection, tokenId, price, expires, chain }
   ];
 }
 
-/** Buy at exactly `price` (the price of the listing you read). The sale reverts if the price has changed since. */
-export const buyCall = ({ market, collection, tokenId, price, chain }) => call(chainIdOf(market, chain), market, MARKET_ABI, 'buy', [getAddress(collection), id(tokenId)], wei(price));
+/** Buy the listing you read: its `listingId` and exactly its `price`. The sale reverts if the seller has changed the listing since. */
+export const buyCall = ({ market, collection, tokenId, listingId, price, chain }) => call(chainIdOf(market, chain), market, MARKET_ABI, 'buy', [getAddress(collection), id(tokenId), listingNumber(listingId)], wei(price));
 
 /** Take an NFT off sale. Works while the market is paused. */
 export const cancelCall = ({ market, collection, tokenId, chain }) => call(chainIdOf(market, chain), market, MARKET_ABI, 'cancel', [getAddress(collection), id(tokenId)]);

@@ -523,7 +523,7 @@ test('contracts: one pinned list per network, valid checksummed addresses, no sh
     c.woys = 'changed';
     assert.notEqual(sdk.contractsOf(chain).woys, 'changed', 'a copy: changing it does not change the SDK');
   }
-  assert.equal(sdk.contractsOf('mainnet').nftMarket, '0xb4d4b09F4D6A5c9b02649605d50766eC9d4eB8cc');
+  assert.equal(sdk.contractsOf('mainnet').nftMarket, '0x187716Bb743fBF184D88efE7f635Ed627b45F24E');
   assert.throws(() => sdk.contractsOf(1), /not an OysBio network/);
 });
 
@@ -539,9 +539,10 @@ test('market: the calls carry exactly the arguments given, the price first and t
   assert.equal(approve.to.toLowerCase(), C);
   const b = decodeFunctionData({ abi: parseAbi(['function approve(address to, uint256 tokenId)']), data: approve.data });
   assert.deepEqual(b.args, [m, 7n]);
-  const buy = market.buyCall({ market: m, collection: C, tokenId: 7, price });
+  const buy = market.buyCall({ market: m, collection: C, tokenId: 7, listingId: 42n, price });
   assert.equal(buy.value, price, 'pays exactly the price');
-  assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: buy.data }).functionName, 'buy');
+  const bought = decodeFunctionData({ abi: market.MARKET_ABI, data: buy.data });
+  assert.deepEqual([bought.functionName, bought.args[0].toLowerCase(), ...bought.args.slice(1)], ['buy', C, 7n, 42n], 'names the listing (OYS-1172)');
   assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.cancelCall({ market: m, collection: C, tokenId: 7n }).data }).functionName, 'cancel');
   assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.withdrawCall({ market: m }).data }).functionName, 'withdraw');
   const when = new Date(Date.now() + 86_400_000);
@@ -562,19 +563,20 @@ test('market: inputs that would cost the user money are refused', () => {
   assert.throws(list({ expires: 1_000_000 }), /in the past/);
   assert.throws(list({ tokenId: -1 }), /tokenId/);
   assert.throws(list({ collection: '0x1234' }), /[Aa]ddress/);
-  assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 1, price: undefined }), /bigint in wei/);
+  assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 1, listingId: 1n, price: undefined }), /bigint in wei/);
+  for (const listingId of [undefined, null, 0, 0n, -1, '', 'x', 1.5, 2 ** 60, 1n << 64n]) assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 1, listingId, price: 1n }), /listingId of the listing you read/);
 });
 
-test('market: getListing reads the version 2 layout; minProceeds counts the highest fee and royalty', async () => {
+test('market: getListing reads the version 3 layout; minProceeds counts the highest fee and royalty', async () => {
   const seller = '0x' + '12'.repeat(20);
-  let listing = [seller, 0n, 200, 501, parseEther('10')];
+  let listing = [seller, 0n, 200, 501, parseEther('10'), 42n, 777n];
   const asked = [];
   const client = { chain: oysbioTestnet, readContract: async (r) => { asked.push(r); return r.functionName === 'listings' ? listing : true; } };
   const l = await market.getListing(client, { collection: '0x' + 'ab'.repeat(20), tokenId: 3 });
-  assert.deepEqual(l, { seller, price: parseEther('10'), expires: null, maxFeeBps: 200, maxRoyaltyBps: 501, live: true });
+  assert.deepEqual(l, { seller, price: parseEther('10'), expires: null, maxFeeBps: 200, maxRoyaltyBps: 501, listingId: 42n, registration: 777, live: true });
   assert.ok(asked.every((r) => r.address === market.marketOf('testnet')), 'the market of the client\'s chain');
   assert.equal(market.minProceeds(l), parseEther('9.299'));
-  listing = ['0x' + '0'.repeat(40), 0n, 0, 0, 0n];
+  listing = ['0x' + '0'.repeat(40), 0n, 0, 0, 0n, 0n, 0n];
   assert.equal(await market.getListing(client, { collection: '0x' + 'ab'.repeat(20), tokenId: 3 }), null);
 });
 
@@ -671,10 +673,10 @@ test('SD1: every market and deposit call carries the chain id; the chain comes f
   const C = '0x' + 'ab'.repeat(20);
   const main = market.marketOf(oysbio), tm = market.marketOf('testnet');
   for (const c of market.listCalls({ market: main, collection: C, tokenId: 1, price: 1n })) assert.equal(c.chainId, 69797);
-  assert.equal(market.buyCall({ market: tm, collection: C, tokenId: 1, price: 1n }).chainId, 69798);
+  assert.equal(market.buyCall({ market: tm, collection: C, tokenId: 1, listingId: 1n, price: 1n }).chainId, 69798);
   assert.equal(market.cancelCall({ market: main, collection: C, tokenId: 1, chain: oysbio }).chainId, 69797);
   assert.equal(market.withdrawCall({ market: tm, chain: 'testnet' }).chainId, 69798);
-  assert.throws(() => market.buyCall({ market: main, collection: C, tokenId: 1, price: 1n, chain: oysbioTestnet }), /market of the mainnet/);
+  assert.throws(() => market.buyCall({ market: main, collection: C, tokenId: 1, listingId: 1n, price: 1n, chain: oysbioTestnet }), /market of the mainnet/);
   const own = '0x' + 'cd'.repeat(20);
   assert.throws(() => market.withdrawCall({ market: own }), /pass chain/);
   assert.equal(market.withdrawCall({ market: own, chain: 69798 }).chainId, 69798);
@@ -763,7 +765,7 @@ test('SD3: amounts are strings, whole numbers or bigints; a JavaScript number wi
 
 test('SD4: a token ID above 2^53 as a JavaScript number is refused; as a string or bigint it is exact', () => {
   const C = '0x' + 'ab'.repeat(20), m = market.marketOf(oysbio);
-  assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 2 ** 53 + 2, price: 1n }), /above 2\^53/);
+  assert.throws(() => market.buyCall({ market: m, collection: C, tokenId: 2 ** 53 + 2, listingId: 1n, price: 1n }), /above 2\^53/);
   assert.throws(() => market.listCalls({ market: m, collection: C, tokenId: 1.5, price: 1n }), /above 2\^53/);
   const big = '123456789012345678901234567890';
   assert.equal(decodeFunctionData({ abi: market.MARKET_ABI, data: market.cancelCall({ market: m, collection: C, tokenId: big }).data }).args[1], BigInt(big));
@@ -800,10 +802,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.4.11');
+  assert.equal(PKG.version, '0.5.0');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.4\.10/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.5\.0/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {

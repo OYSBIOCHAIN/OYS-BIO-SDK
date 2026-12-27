@@ -30,7 +30,7 @@ export interface OysbioContracts {
   woys: `0x${string}`;
   /** OysBio DeFi: Uniswap V2 factory and router. */
   swapFactory: `0x${string}`; swapRouter: `0x${string}`;
-  /** NFT market version 2: see @oysbio/sdk/market. */
+  /** NFT market version 3: see @oysbio/sdk/market. */
   nftMarket: `0x${string}`;
   /** The vault of private transfers (@oysbio/sdk/private). */
   privateVault: `0x${string}`;

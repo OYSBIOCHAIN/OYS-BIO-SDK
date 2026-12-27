@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 (27 December 2026)
+
+### Changed
+
+- NFT market 3.0.0 (OysBioNFTMarketV3) on both networks: `contractsOf().nftMarket` and `marketOf()` give the new addresses.
+- `buyCall` needs `listingId`, from `getListing`. The market refuses a purchase when the seller has changed the listing since.
+- `getListing` also returns `listingId` and `registration` (for an OysBio name, the block it was registered in).
+
+### Upgrading
+
+- Pass `listingId: listing.listingId` to `buyCall`. A listing on the earlier market does not move: its seller lists again, and
+  can cancel it with `cancelCall({ market: <earlier address>, ..., chain })`.
+
 ## 0.4.11 (27 December 2026)
 
 ### Changed

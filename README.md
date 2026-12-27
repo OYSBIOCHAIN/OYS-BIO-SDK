@@ -162,10 +162,13 @@ for (const c of listCalls({ market, collection, tokenId: 7, price: parseEther('1
   await waitForSafe(client, { hash: await wallet.sendTransaction(c) });
 }
 
-// buy: read the listing, then pay exactly its price
-const listing = await getListing(client, { collection, tokenId: 7 });   // { seller, price, expires, maxFeeBps, maxRoyaltyBps, live } or null
-if (listing?.live) await wallet.sendTransaction(buyCall({ market, collection, tokenId: 7, price: listing.price, chain: oysbio }));
+// buy: read the listing, then name it and pay exactly its price
+const listing = await getListing(client, { collection, tokenId: 7 });   // { seller, price, expires, maxFeeBps, maxRoyaltyBps, listingId, registration, live } or null
+if (listing?.live) await wallet.sendTransaction(buyCall({ market, collection, tokenId: 7, listingId: listing.listingId, price: listing.price, chain: oysbio }));
 ```
+
+A purchase names the listing you read. If the seller has changed it since, the sale reverts and you keep your payment. For an
+OysBio name, compare `listing.registration` with the `mintBlock` of the name you looked at.
 
 The NFT stays with the seller until it is sold. Only an approval of that single NFT counts, not one for the whole
 collection. A listing keeps the market fee (2%) and the creator royalty of the moment it was made, and

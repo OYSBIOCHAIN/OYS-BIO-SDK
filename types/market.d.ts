@@ -17,6 +17,10 @@ export interface Listing {
   maxFeeBps: number;
   /** The creator royalty when the NFT was listed, rounded up to 0.01%: the most this sale pays. */
   maxRoyaltyBps: number;
+  /** The number of this listing: a purchase names it. */
+  listingId: bigint;
+  /** For an OysBio name, the block it was registered in; 0 for every other NFT. */
+  registration: number;
   /** Whether it can be bought right now. */
   live: boolean;
 }
@@ -29,6 +33,7 @@ export declare function getListing(client: PublicClient, args: { collection: str
 export declare function minProceeds(listing: Pick<Listing, 'price' | 'maxFeeBps' | 'maxRoyaltyBps'>): bigint;
 /** Two calls to send in this order: set the price, then approve the market for this one NFT. */
 export declare function listCalls(args: { market: string; collection: string; tokenId: TokenId; price: bigint; expires?: Date | number | bigint | null } & ChainArg): [MarketCall, MarketCall];
-export declare const buyCall: (args: { market: string; collection: string; tokenId: TokenId; price: bigint } & ChainArg) => MarketCall;
+/** Buy the listing you read: its listingId and exactly its price. Reverts if the seller has changed the listing since. */
+export declare const buyCall: (args: { market: string; collection: string; tokenId: TokenId; listingId: string | number | bigint; price: bigint } & ChainArg) => MarketCall;
 export declare const cancelCall: (args: { market: string; collection: string; tokenId: TokenId } & ChainArg) => MarketCall;
 export declare const withdrawCall: (args: { market: string } & ChainArg) => MarketCall;
