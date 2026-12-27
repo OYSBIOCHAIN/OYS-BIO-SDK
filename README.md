@@ -62,7 +62,7 @@ const tx = await explorer.tx(hash);                            // decoded call, 
 | `@oysbio/sdk/names` | OysBio Names, read only: a name to its address and back, checks and lookups |
 | `@oysbio/sdk/pq` | Hybrid accounts: read, check and build transactions of type `0x50` |
 | `@oysbio/sdk/private` | The state of private transfers and the call that deposits into them |
-| `npx oysbio` | A command line for chain details, the faucet, Safe blocks and verification |
+| `npx oysbio` | A command line for chain details, the faucet, Safe blocks and verification (in a project that has the SDK installed) |
 
 ## Chains
 
@@ -144,6 +144,18 @@ const all = await getPrices(client);                             // { currency: 
 ```
 
 Market prices come from CoinGecko, or from Coinbase and Binance when CoinGecko is unavailable. OYS has the price of an OysBio DeFi pool. Until a pool prices OYS, it has the OysBio reference price with `reference: true`. These prices are for display only and are not an on-chain oracle.
+
+## Testnet coins
+
+```js
+import { createExplorerClient, oysbioTestnet } from '@oysbio/sdk';
+
+const { txHash } = await createExplorerClient({ chain: oysbioTestnet }).requestFaucet('0xYourAddress');
+```
+
+The faucet sends 1 tOYS for gas and small amounts of the test tokens, once every 7 days per address. They have no value. The SDK
+solves the proof of work of the faucet first (scrypt, about 20 seconds on average); this needs 0.5.1 or later. The page
+[faucet.oys.bio](https://faucet.oys.bio) does the same in a browser.
 
 ## NFT market
 
@@ -347,9 +359,12 @@ npx oysbio verify     0xContract src/MyToken.sol:MyToken --build-info out/build-
 npx oysbio version
 ```
 
+These commands work in a project that has the SDK installed. Anywhere else, name the package:
+`npx -p @oysbio/sdk oysbio faucet 0xYourAddress`.
+
 Options: `--network mainnet|testnet` (default `testnet`), `--rpc <url>`, `--explorer <explorer root>`; or
 `OYSBIO_NETWORK`, `OYSBIO_RPC_URL`, `OYSBIO_EXPLORER_URL`. `verify` reads the key from `OYSBIO_VERIFY_KEY`; use a fresh
-key that holds nothing, because it only signs in. `OYSBIO_PRIVATE_KEY` and `PRIVATE_KEY` still work with a warning until 0.5.
+key that holds nothing, because it only signs in. `OYSBIO_PRIVATE_KEY` and `PRIVATE_KEY` still work, with a warning; do not rely on them.
 
 ## Multi-Send, multisig and governance
 
@@ -377,8 +392,8 @@ refused instead of rounded. `describeTx` and `describeAction` name approvals (`a
 `executeTx({ attachValue: true })` sends the coins of the action with the call, for a timelock that holds none.
 All changes are in [CHANGELOG.md](https://github.com/OYSBIOCHAIN/OYS-BIO-SDK/blob/main/CHANGELOG.md).
 
-0.4.3 (fixes from an internal review): `waitForSafe` throws when the transaction reverted after a reorg instead of reporting it; `isSafe` checks the receipt block and the Safe block twice and answers false when servers disagree
-as safe; the Multi-Send helpers refuse a row that did not pass the check, an empty batch and a gas estimate that is not a
+0.4.3 (fixes from an internal review): `waitForSafe` throws when the transaction reverted after a reorg instead of reporting it; `isSafe` checks the receipt block and the Safe block twice and answers false when servers
+disagree; the Multi-Send helpers refuse a row that did not pass the check, an empty batch and a gas estimate that is not a
 valid number, and a row with an extra numeric column (for example a decimal comma) is an error, not a warning.
 
 ## Development
