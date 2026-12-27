@@ -174,7 +174,7 @@ is paused. A token ID above 2^53 must be a string or a bigint: a JavaScript numb
 
 ## OysBio Names
 
-Wallet names such as `arnold07`: an optional, short name an address can hold instead of being known only by its 0x address.
+Wallet names such as `yourname`: an optional, short name an address can hold instead of being known only by its 0x address.
 A name has 5 to 10 characters of `a-z` and `0-9`, never starts with `0x`, and is an ERC-721 token (collection "OysBio Names").
 The SDK reads names from the chain through your viem client; it signs and sends nothing. Registering a name is done on
 [app.oys.bio/names](https://app.oys.bio/names) or the explorer.
@@ -186,19 +186,19 @@ import { resolve, reverse, info, available, validateName } from '@oysbio/sdk/nam
 
 const client = createPublicClient({ chain: oysbio, transport: http() });
 
-validateName('ArNold07');                 // { name: 'arnold07', valid: true, reserved: false, ok: true, skeleton: 'amoldo7', reason: null }
-await resolve(client, 'arnold07');        // '0x…' or null (not registered, expired, or in its grace period)
-await reverse(client, '0x1234…');         // 'arnold07' (the primary name, checked back with resolve) or null
-await available(client, 'arnold07');      // true when it can be registered now
-await info(client, 'arnold07');
+validateName('YourName');                 // { name: 'yourname', valid: true, reserved: false, ok: true, skeleton: 'youmame', reason: null }
+await resolve(client, 'yourname');        // '0x…' or null (not registered, expired, or in its grace period)
+await reverse(client, '0x1234…');         // 'yourname' (the primary name, checked back with resolve) or null
+await available(client, 'yourname');      // true when it can be registered now
+await info(client, 'yourname');
 // { name, status: 'active', owner, tokenId, kind: 'free' | 'bought', expiry, expires, resolvesTo, conflict, skeleton, reason }
 ```
 
 - `resolve` throws when the text is not a name at all, so "not a name" and "nobody holds it" stay apart. Input is trimmed
   and lower-cased first.
 - `status` is one of `invalid`, `reserved`, `available`, `active`, `grace` or `lookalike`. A name in its grace period (30 days
-  after a free name runs out) resolves to nobody. `lookalike` means another held name looks the same (`arn0ld07` while
-  `arnold07` is held); `conflict` names it and its holder.
+  after a free name runs out) resolves to nobody. `lookalike` means another held name looks the same (`y0urname` while
+  `yourname` is held); `conflict` names it and its holder.
 - `kind: 'bought'` is a name paid once that never expires (`expires: null`); `kind: 'free'` lasts a year (`expires` is
   a Unix time in seconds) and renews free only for the address that registered it (`registrant` on the contract). Whoever
   received a free name (bought on the market or sent) keeps it by paying the one-time fee of 1,000 OYS once with

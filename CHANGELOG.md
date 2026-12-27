@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.10 (27 December 2026)
+
+### Changed
+
+- Docs only: the example name in the README, the types and the error text is now `yourname`. No function changed.
+
 ## 0.4.9 (26 December 2026)
 
 ### Added
@@ -13,7 +19,7 @@
 
 ### Changed
 
-- Docs: hybrid account status, entry-point table, example name arnold07 in README and error text.
+- Docs: hybrid account status, entry-point table, example name in README and error text.
 - `contractsOf().multiSend` is now Multi-Send 3.0 (OysBioMultiSenderV3) on both networks: Mainnet
   `0xa45efCe96CBD2bba3C5eaD5C55F9FcDFBC3a3d4a`, Testnet `0xFaEBF9c9955C712Dc1E802eb5C07aAE04858c616`.
 - `/multisig`: `approvedSignature(owner)`; `packSignatures` takes `kind: 'approved'` and `usable: false`; `SAFE_ABI` has
@@ -56,7 +62,7 @@
 
 ### Added
 
-- `@oysbio/sdk/names` (read only): OysBio Names, wallet names such as `arnold07`. `resolve(client, name)` gives the address,
+- `@oysbio/sdk/names` (read only): OysBio Names, wallet names such as `yourname`. `resolve(client, name)` gives the address,
   `reverse(client, address)` the primary name (checked back), `info(client, name)` the status, holder, token id, kind (free or
   bought) and expiry, `available(client, name)` whether it can be registered now, and `validateName(name)` checks a name
   without the chain. `NETWORKS.<network>.names` pins the contract of each network (Mainnet 1.5.0, Testnet 1.4.0), and the
