@@ -2,6 +2,8 @@
   <a href="https://docs.oys.bio/sdk"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/oysbio-sdk-github-banner.jpg" alt="@oysbio/sdk: build on OysBio Chain. Wait for Safe, not for luck." width="100%"></a>
 </p>
 
+<h3 align="center">$OYS - Powering a healthier world</h3>
+
 <p align="center">
   <a href="#install"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/pill-npminstall.png" alt="npm install @oysbio/sdk" height="40"></a>&nbsp;
   <a href="https://docs.oys.bio/sdk"><img src="https://raw.githubusercontent.com/OYSBIOCHAIN/OYS-BIO-SDK/main/.github/assets/pill-sdkdocs.png" alt="SDK docs" height="40"></a>&nbsp;
