@@ -13,7 +13,7 @@ export declare const NETWORKS: Record<OysbioNetwork, NetworkInfo>;
 export declare const BLOCK_TIME_SECONDS: number;
 /** The default compile target ("paris": London rules). */
 export declare const EVM_VERSION: 'paris';
-/** Compile targets whose contracts run on OysBio: since the A3 upgrade the chain also runs PUSH0, MCOPY and TLOAD/TSTORE (no blobs). */
+/** Compile targets whose contracts run on OysBio. The chain runs PUSH0, MCOPY and TLOAD/TSTORE (no blobs). */
 export declare const EVM_VERSIONS: readonly ['paris', 'shanghai', 'cancun'];
 export declare function networkOf(chainOrName: OysbioNetwork | Chain | number): NetworkInfo & { key: OysbioNetwork };
 /**
@@ -103,7 +103,7 @@ export interface ExplorerClient {
   signSafeTx(args: { safeTxHash: string; signature: string }): Promise<any>;
 
   faucet(): Promise<any>;
-  /** Reads faucet() first; when it shows pow (OYS-311), solves the proof of work before it sends the request. */
+  /** Reads faucet() first; when it shows pow, solves the proof of work before it sends the request. */
   requestFaucet(address: string): Promise<{ ok: boolean; txHash: string; amount: string; token?: unknown }>;
 
   /** Private transactions (testnet). */
@@ -153,7 +153,11 @@ export interface ExplorerClient {
   me(): Promise<{ address: string | null }>;
   verify(args: { address: string; compilerVersion: string; contractName: string; standardJson: object | string }): Promise<any>;
 }
-/** The faucet proof of work (OYS-311): a nonce so that sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") starts with `bits` zero bits; with algorithm 'scrypt' the same text goes through scrypt (salt, N, r, p from the faucet's pow). requestFaucet() calls it for you. */
+/**
+ * The faucet proof of work: a nonce so that sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") starts with
+ * `bits` zero bits; with algorithm 'scrypt' the same text goes through scrypt (salt, N, r, p from the faucet's pow).
+ * requestFaucet() calls it for you.
+ */
 export declare function solveFaucetPow(args: { chainId: number; address: string; bits: number; /** Unix seconds on the server clock (default: now). */ ts?: number; maxTries?: number; algorithm?: 'sha256' | 'scrypt'; salt?: string; N?: number; r?: number; p?: number }): Promise<{ alg?: 'scrypt'; ts: number; nonce: string }>;
 export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: string; fetch?: typeof fetch; /** Explorer API key (X-API-Key). Without it, OYSBIO_API_KEY is used, but only for https addresses on oys.bio. */ apiKey?: string; /** Name of the explorer's session cookie when it is not oys_session or oys_session_<network>; other cookies are never kept. */ sessionCookie?: string }): ExplorerClient;
 

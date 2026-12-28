@@ -1,7 +1,7 @@
 import { numberToHex } from 'viem';
 
-// Plain copies only: a chain kept in a Vue/Pinia ref or reactive() is a Proxy, and a wallet that passes requests
-// through window.postMessage (MetaMask) refuses it with "[object Object] could not be cloned" (audit 3 Dec 2026).
+// Plain copies only: a chain kept in a Vue/Pinia ref or reactive() is a Proxy, and a wallet that passes requests through
+// window.postMessage (MetaMask) refuses it with "[object Object] could not be cloned".
 export function addChainParams(chain, { iconUrls } = {}) {
   const explorer = chain.blockExplorers && chain.blockExplorers.default.url;
   const c = chain.nativeCurrency;
@@ -20,8 +20,8 @@ const codesOf = (e) => (e ? [e.code, e.data && e.data.originalError && e.data.or
 const unknownChain = (e) =>
   codesOf(e).includes(4902) || /unrecognized chain|not been added|unknown chain|chain .* not (found|supported)/i.test(String(e && e.message));
 
-// Some wallets (OysBio Wallet since 0.6.1) let only a connected site change the network and answer 4100 otherwise:
-// ask to connect, then try once more.
+// Some wallets (OysBio Wallet too) let only a connected site change the network and answer 4100 otherwise: ask to connect, then
+// try once more.
 async function connected(provider, call) {
   try {
     return await call();

@@ -22,3 +22,7 @@ export declare function callFor(args: { native: boolean; mode: string; token?: s
 export declare function planBatches(args: { count: number; estimate: (n: number) => Promise<bigint>; blockGasLimit: bigint | number; maxBlockShare?: number; headroom?: number; onProgress?: (p: unknown) => void }): Promise<any[]>;
 export declare function explainRevert(data: Hex | undefined | null): { name: string | null; args: unknown[]; message: string };
 export declare function checkReceipt(receipt: unknown, opts: { contract: string; batchId: Hex; sender: string; token?: string; count: number; total: bigint }): { ok: boolean; reason?: string; [k: string]: unknown };
+/** What to do with a batch before it is sent (again). null: the chain knows none; undefined: no answer came. */
+export declare function beforeSending(args: { hash?: string | null; receipt?: any; pending?: any; log?: any; asked?: boolean }): 'settle' | 'resend' | 'wait' | 'paid' | 'confirm' | 'send' | 'unsure';
+/** The payment of a batch on the chain, found by its event; null when there is none. Throws when the chain gives no usable answer. */
+export declare function findPaid(rpc: (method: string, params: any[]) => Promise<any>, args: { contract: string; batchId: Hex; sender: string; fromBlock: number }): Promise<any | null>;

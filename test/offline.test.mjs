@@ -667,7 +667,7 @@ test('finality: isSafe gives no false Safe when the gateway answers from differe
   assert.equal(await isSafe({ request: async ({ params }) => (params[0] === 'safe' ? { number: '0x64', hash: '0xzz', timestamp: '0x1' } : { hash: '0xb1' }) }, ok), false, 'the Safe block at that height is another block');
 });
 
-// ---- SDK audit 22 Dec 2026 (SD1-SD13), fixed in 0.4.5 ----
+// Calls bound to one chain, amounts, decimals and approvals
 
 test('SD1: every market and deposit call carries the chain id; the chain comes from the pinned market or from chain', () => {
   const C = '0x' + 'ab'.repeat(20);
@@ -851,7 +851,7 @@ test('SD12: executeTx attaches the coins of the action only when asked', () => {
   assert.equal(governance.executeTx({ timelock: A, action, salt, attachValue: true }).value, parseEther('3'));
 });
 
-// ---- OYS-1054 (23 Dec 2026, 0.4.6): only the explorer's session cookie is kept ----
+// only the explorer's session cookie is kept
 test('OYS-1054: explorer client keeps only oys_session cookies; a proxy cookie never replaces the session', async () => {
   const f = fakeFetch([
     { path: '/api/auth/me', reply: { body: {}, headers: [['set-cookie', 'cdn_id=zzz; Path=/']] } },

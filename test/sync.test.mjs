@@ -1,6 +1,6 @@
-// src/core is a copy of the explorer's shared modules and the pinned addresses come from the chain registry. Both are
-// written by the monorepo's sync script together with the two JSON files checked here, so a hand edit in this repository,
-// or a copy that missed one file, fails CI (SDK audit 22 Dec 2026, SD13).
+// src/core is a copy of the explorer's shared modules and the pinned addresses come from the chain registry. Both are written by
+// the monorepo's sync script together with the two JSON files checked here, so a hand edit in this repository, or a copy that
+// missed one file, fails CI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

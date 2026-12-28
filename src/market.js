@@ -27,7 +27,7 @@ export const MARKET_ABI = parseAbi([
 const NFT_ABI = parseAbi(['function approve(address to, uint256 tokenId)']);
 
 const id = (v) => {
-  // a number above 2^53 has already lost its last digits: another NFT would be listed or bought (SDK audit 22 Dec 2026, SD4)
+  // a number above 2^53 has already lost its last digits: another NFT would be listed or bought
   if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new Error('tokenId above 2^53 must be a string or a bigint, not a JavaScript number');
   const n = BigInt(v);
   if (n < 0n || n >= 1n << 256n) throw new Error('tokenId must be a number from 0');
@@ -55,8 +55,8 @@ const until = (v) => {
 };
 const call = (chainId, to, abi, functionName, args = [], value = 0n) => ({ to: getAddress(to), value, data: encodeFunctionData({ abi, functionName, args }), chainId });
 
-// The chain of a call: from `chain` when given, otherwise from the pinned market address. A pinned market of another network
-// than `chain` is refused (SDK audit 22 Dec 2026, SD1).
+// The chain of a call: from `chain` when given, otherwise from the pinned market address. A pinned market of another network than
+// `chain` is refused.
 function chainIdOf(market, chain) {
   const m = String(market).toLowerCase();
   const pinned = Object.keys(CONTRACTS).find((k) => CONTRACTS[k].nftMarket.toLowerCase() === m);

@@ -1,6 +1,6 @@
-// Market prices from the OysBio RPC (5 December 2026): the gateway behind rpc.oys.bio answers oys_getPrices and
-// oys_getPrice itself (CoinGecko, with Coinbase and Binance as backups; OYS from an OysBio DeFi pool, or the OysBio
-// reference price marked "reference": true while no pool prices it). For display only: not an on-chain oracle.
+// Market prices from the OysBio RPC: the gateway behind rpc.oys.bio answers oys_getPrices and oys_getPrice itself (CoinGecko,
+// with Coinbase and Binance as backups; OYS from an OysBio DeFi pool, or the OysBio reference price marked "reference": true
+// while no pool prices it). For display only: not an on-chain oracle.
 const CODE = /^[a-z]{3}$/;
 
 /** Every coin the RPC prices: { currency, source, updatedAt, stale, prices: { oys, btc, eth, sol, bnb, ... } }. */

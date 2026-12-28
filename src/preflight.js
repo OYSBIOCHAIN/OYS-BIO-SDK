@@ -1,5 +1,5 @@
-// Checks a call against the node a wallet is about to send it to (SDK audit 22 Dec 2026, SD1). The calls of this SDK carry a
-// chainId, so a wallet signs them for one chain only; preflight also catches a wrong RPC before anything is signed.
+// Checks a call against the node a wallet is about to send it to. The calls of this SDK carry a chainId, so a wallet signs them
+// for one chain only; preflight also catches a wrong RPC before anything is signed.
 import { getAddress } from 'viem';
 import { networkOf } from './chains.js';
 import { CONTRACTS, SAFE_CONTRACTS } from './contracts.js';

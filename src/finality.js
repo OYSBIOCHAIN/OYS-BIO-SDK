@@ -6,7 +6,7 @@ export async function getSafeBlock(client) {
 // True only when the Safe block is at or past the receipt's block AND that block is the one of the receipt. Behind a gateway that
 // answers from several nodes, the two answers may come from different nodes (one ahead, one on another branch), so the block at
 // the receipt's height is read before and after the Safe block and both must be the receipt's block; the Safe block must not go
-// back or change between the two reads. Any disagreement gives false and the caller asks again (internal review of 22 December 2026, SB2).
+// back or change between the two reads. Any disagreement gives false and the caller asks again.
 export async function isSafe(client, receipt) {
   const n = receipt.blockNumber;
   const at = async () => {

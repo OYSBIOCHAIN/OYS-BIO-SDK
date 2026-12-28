@@ -19,10 +19,10 @@ const seg = (v) => {
 };
 const json = (v) => JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? x.toString() : x));
 
-// The session cookie the explorer sets at sign-in (Node; a browser keeps cookies itself). Only the explorer's session cookie
-// is kept: its name starts with oys_session (oys_session, oys_session_testnet), or is the name given as
-// opts.sessionCookie for an explorer you run yourself under another name. Any other cookie (a proxy's or a CDN's) is
-// ignored, so it can never replace the session; the session goes back to this explorer only (OYS-1054, 23 Dec 2026).
+// The session cookie the explorer sets at sign-in (Node; a browser keeps cookies itself). Only the explorer's session cookie is
+// kept: its name starts with oys_session (oys_session, oys_session_testnet), or is the name given as opts.sessionCookie for an
+// explorer you run yourself under another name. Any other cookie (a proxy's or a CDN's) is ignored, so it can never replace the
+// session; the session goes back to this explorer only.
 const COOKIE_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 function sessionCookie(headers, name) {
   const all = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [headers.get('set-cookie')].filter(Boolean);
@@ -34,12 +34,11 @@ function sessionCookie(headers, name) {
   return pick ? pick.split(';')[0].trim() : '';
 }
 
-// Faucet proof of work (OYS-311, 26 Dec 2026). When GET /faucet shows pow = { bits, chainId, serverTime, windowSeconds },
-// a request carries pow = { ts, nonce }: sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") must start with
-// `bits` zero bits, and ts must be within windowSeconds of the server clock. The same rule as the explorer and
-// faucet.oys.bio. No third party, no tracking.
-// Since 28 Dec 2026 pow.algorithm can be 'scrypt': the same text through scrypt (pow.salt, N, r, p, 32 bytes), sent as
-// { alg: 'scrypt', ts, nonce }. It needs memory, and takes about 20 seconds on one thread for 9 bits.
+// Faucet proof of work. When GET /faucet shows pow = { bits, chainId, serverTime, windowSeconds }, a request carries pow = { ts,
+// nonce }: sha256("oysbio-faucet:<chainId>:<address lowercase>:<ts>:<nonce>") must start with `bits` zero bits, and ts must be
+// within windowSeconds of the server clock. The same rule as the explorer and faucet.oys.bio. No third party, no tracking.
+// pow.algorithm can be 'scrypt': the same text through scrypt (pow.salt, N, r, p, 32 bytes), sent as { alg: 'scrypt', ts, nonce
+// }. It needs memory, and takes about 20 seconds on one thread for 9 bits.
 const RE_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const zeroBits = (b) => { let n = 0; for (const x of b) { if (x === 0) { n += 8; continue; } return n + Math.clz32(x) - 24; } return n; };
 export async function solveFaucetPow({ chainId, address, bits, ts = Math.floor(Date.now() / 1000), maxTries = 2 ** 32, algorithm = 'sha256', salt, N, r, p } = {}) {
@@ -73,7 +72,7 @@ export function createExplorerClient(opts = {}) {
   if (!apiUrl) throw new Error('createExplorerClient: pass { chain } or { apiUrl }');
   const site = new URL(apiUrl.replace(/\/api$/, '') + '/');
   const f = opts.fetch || globalThis.fetch;
-  // the key from the environment goes only to the OysBio explorers over https; another apiUrl needs opts.apiKey (internal review 22 Dec 2026, B5)
+  // the key from the environment goes only to the OysBio explorers over https; another apiUrl needs opts.apiKey
   const ours = site.protocol === 'https:' && (site.hostname === 'oys.bio' || site.hostname.endsWith('.oys.bio'));
   const apiKey = opts.apiKey || (ours && typeof process !== 'undefined' && process.env && process.env.OYSBIO_API_KEY) || '';
   let cookie = '';
@@ -152,7 +151,7 @@ export function createExplorerClient(opts = {}) {
 
     // faucet (testnet)
     faucet: () => get('/faucet'),
-    // reads GET /faucet first; when it asks for a proof of work (OYS-311), solves it with the server's clock and sends it
+    // reads GET /faucet first; when it asks for a proof of work, solves it with the server's clock and sends it
     requestFaucet: async (address) => {
       const info = await get('/faucet').catch((e) => { if (e && e.status === 404) return null; throw e; });
       const p = info && info.pow;

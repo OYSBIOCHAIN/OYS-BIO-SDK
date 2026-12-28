@@ -1,15 +1,15 @@
 import { networkOf } from './chains.js';
 
-// The OysBio contracts an application talks to, as listed on https://oys.bio/contracts (16 December 2026). Pinned here,
-// so a program does not have to trust an address it got from an API. The Safe 1.4.1 contracts are in SAFE_CONTRACTS below;
-// contracts that exist at the same address on every chain are in the README.
+// The OysBio contracts an application talks to, as listed on https://oys.bio/contracts. Pinned here, so a program does not have
+// to trust an address it got from an API. The Safe 1.4.1 contracts are in SAFE_CONTRACTS below; contracts that exist at the same
+// address on every chain are in the README.
 export const CONTRACTS = {
   mainnet: {
     woys: '0x1D67eE9FAbD68cC2a9968073f8c2544cDe8A3643',
     swapFactory: '0x3ED545A930D65BA843368Bbf74C6e39Ab4BCdF6D',
     swapRouter: '0xEe7d7d1f9e854e1ac15B91ace9D2813668F58a97',
     nftMarket: '0x187716Bb743fBF184D88efE7f635Ed627b45F24E',
-    multiSend: '0xa45efCe96CBD2bba3C5eaD5C55F9FcDFBC3a3d4a', // OysBioMultiSenderV3 3.0.0, the contract of the Multi-Send page since 24 December 2026
+    multiSend: '0xa45efCe96CBD2bba3C5eaD5C55F9FcDFBC3a3d4a', // the contract of the Multi-Send page
     privateVault: '0x1a0F22d8BF6542006d4011925B016489992d2817',
   },
   testnet: {
@@ -28,7 +28,7 @@ export function contractsOf(chainOrName) {
 }
 
 // The Safe 1.4.1 contracts the OysBio multisig pages use (@oysbio/sdk/multisig): the singleton (SafeL2), the proxy factory and
-// the fallback handler. On the mainnet they are at the usual Safe addresses; the testnet has its own (SDK audit 22 Dec 2026, SD7).
+// the fallback handler. On the mainnet they are at the usual Safe addresses; the testnet has its own.
 export const SAFE_CONTRACTS = {
   mainnet: {
     singleton: '0x29fcB43b46531BcA003ddC8FCB67FFE91900C762',

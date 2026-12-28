@@ -74,3 +74,5 @@ export declare function queueExport(args: { chainId: number | bigint; safe: stri
  * kind, network or Safe. The signatures are not checked here: check them against the Safe's owners before use.
  */
 export declare function queueImportList(file: unknown, args: { chainId: number | bigint; safe: string; hashOf: (a: { chainId: number; safe: string; tx: any }) => string }): SavedProposal[];
+/** Several owners replaced one after the other, from "<old>-<new>,<old>-<new>" (at most 5): one swapOwner transaction for each. */
+export declare function replacements(args: { safe: string; owners: string[]; query?: string | null; nonce: bigint | number | string }): { oldOwner: Hex; newOwner: Hex; tx: any }[];

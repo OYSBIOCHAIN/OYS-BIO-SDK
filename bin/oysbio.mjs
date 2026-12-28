@@ -56,7 +56,7 @@ try {
     } else if (cmd === 'verify') {
       const [address, contract] = rest;
       if (!address || !contract) throw new Error('usage: oysbio verify <address> <src/File.sol:Contract> [--build-info out/build-info]');
-      // a dedicated name, so that a deploy key in PRIVATE_KEY is not picked up by accident (SDK audit 22 Dec 2026, SD11)
+      // a dedicated name, so that a deploy key in PRIVATE_KEY is not picked up by accident
       const name = ['OYSBIO_VERIFY_KEY', 'OYSBIO_PRIVATE_KEY', 'PRIVATE_KEY'].find((k) => (process.env[k] || '').trim());
       if (!name) throw new Error('Set OYSBIO_VERIFY_KEY to a fresh key that holds nothing: it only signs in to the explorer, it sends nothing.');
       if (name !== 'OYSBIO_VERIFY_KEY') console.error(`oysbio: reading the key from ${name} is deprecated and stops in 0.5; set OYSBIO_VERIFY_KEY to a fresh key that holds nothing.`);

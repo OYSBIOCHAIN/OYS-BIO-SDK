@@ -20,9 +20,9 @@ export const NETWORKS = {
 };
 
 export const BLOCK_TIME_SECONDS = 3;
-// The default compile target. Since the A3 upgrade (mainnet block 57,000, testnet block 147,100) the chain also runs
-// PUSH0, MCOPY and TLOAD/TSTORE, so "shanghai" and "cancun" builds deploy too, as long as they use nothing else from
-// those forks (no blobs, no EIP-3860 initcode rules, no EIP-6780 SELFDESTRUCT).
+// The default compile target. The chain also runs
+// PUSH0, MCOPY and TLOAD/TSTORE, so "shanghai" and "cancun" builds deploy too, as long as they use nothing else from those forks
+// (no blobs, no EIP-3860 initcode rules, no EIP-6780 SELFDESTRUCT).
 export const EVM_VERSION = 'paris';
 export const EVM_VERSIONS = ['paris', 'shanghai', 'cancun'];
 
@@ -60,7 +60,7 @@ export function oysbioChain(network, opts = {}) {
     nativeCurrency: { name: n.currencyName, symbol: n.symbol, decimals: 18 },
     rpcUrls: { default: { http: opts.rpcUrl ? [opts.rpcUrl] : n.rpcUrls, ...(opts.wsUrl || !opts.rpcUrl ? { webSocket: [opts.wsUrl || n.wsUrl] } : {}) } },
     blockExplorers: { default: { name: n.testnet ? 'OysBio Testnet Explorer' : 'OysBio Explorer', url: explorer, apiUrl: `${explorer}/api` } },
-    // Multicall3 at its canonical address (deployed 3 December 2026 with the same code as on Ethereum): viem's
+    // Multicall3 at its canonical address: viem's
     // client.multicall() and batched reads work without extra settings.
     // OysBio Names as well, for programs that look contracts up on the chain object (@oysbio/sdk/names reads it from NETWORKS).
     contracts: { multicall3: { ...n.multicall3 }, oysbioNames: { address: n.names.address, blockCreated: n.names.blockCreated } },

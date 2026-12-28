@@ -172,7 +172,7 @@ export async function getPQAccount(client, address, block = 'latest') {
     supported: true,
     active: !!r.active,
     forkBlock: r.forkBlock == null ? null : BigInt(r.forkBlock),
-    // enrolment kill-switch (node round 3): an older lab node without the fields reads as open with no close block
+    // enrolment kill-switch: an older lab node without the fields reads as open with no close block
     enrolOpen: r.enrolOpen == null ? !!r.active : r.enrolOpen === true,
     enrolCloseBlock: r.enrolCloseBlock == null ? null : BigInt(r.enrolCloseBlock),
     enrolled: !!r.enrolled,
