@@ -127,7 +127,7 @@ const receipt = await waitForSafe(client, { hash, onStatus: (s) => console.log(s
 const safe = await getSafeBlock(client);                                               // { number, hash, timestamp }
 ```
 
-`waitForSafe` throws if the transaction reverted, left the canonical chain, or was not Safe in time (default 180 s).
+`waitForSafe` throws if the transaction reverted, left the canonical chain, or was not Safe in time (default 180 s). A busy RPC is asked again.
 A block is usually Safe a few seconds after it is sealed.
 
 > [!IMPORTANT]
@@ -379,6 +379,18 @@ import { scheduleTx, executeTx, operationId, actions } from '@oysbio/sdk/governa
 The same code the explorer's Multi-Send, Multisig and Governance pages use: batching transfers by real gas, creating
 Safes (1.4.1) at a predictable address, building the EIP-712 `SafeTx` for owners to sign and the `execTransaction`
 call, and timelock operations.
+
+Before you send a Multi-Send batch again, ask the chain whether it was already paid (since 0.5.2):
+
+```js
+import { beforeSending, findPaid } from '@oysbio/sdk/multisend';
+const log = await findPaid((method, params) => client.request({ method, params }),
+  { contract, batchId, sender, fromBlock }).catch(() => undefined);   // undefined: no answer came
+const next = beforeSending({ hash, receipt, pending, log });          // 'paid', 'wait', 'confirm', 'send', …
+```
+
+`fromBlock` is the block in which the job started. On `'confirm'` ask the person, read the chain once more and call it with
+`sure: true`; on `'unsure'` send nothing.
 
 Before an owner signs, show what `describeTx` (or `describeAction` for the timelock) says: `text`, and always `to` and
 `sent`, because a token call may carry native coins too. `warn` is set when a transaction changes the Safe itself. Since

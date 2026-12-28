@@ -18,11 +18,11 @@ export declare function toCsv(rows: Row[], decimals: number): string;
 export declare function batchIdOf(jobId: string, index: number): Hex;
 /** With contract and chainId the result is a whole call { to, value, data, chainId, total, count } for one network. */
 export declare function callFor(args: { native: boolean; mode: string; token?: string; rows: Row[]; start: number; end: number; batchId: Hex; contract?: string; chainId?: number }): { data: Hex; value: bigint; total: bigint; count: number; to?: Hex; chainId?: number };
-/** Splits the list into transactions by real gas (estimate is called with a row count). */
-export declare function planBatches(args: { count: number; estimate: (n: number) => Promise<bigint>; blockGasLimit: bigint | number; maxBlockShare?: number; headroom?: number; onProgress?: (p: unknown) => void }): Promise<any[]>;
+/** Splits the list into transactions by real gas (estimate gets the first row and the row after the last one of a slice). */
+export declare function planBatches(args: { count: number; estimate: (start: number, end: number) => Promise<bigint | number>; blockGasLimit: bigint | number; maxBlockShare?: number; headroom?: number; onProgress?: (done: number, count: number) => void }): Promise<any[]>;
 export declare function explainRevert(data: Hex | undefined | null): { name: string | null; args: unknown[]; message: string };
 export declare function checkReceipt(receipt: unknown, opts: { contract: string; batchId: Hex; sender: string; token?: string; count: number; total: bigint }): { ok: boolean; reason?: string; [k: string]: unknown };
-/** What to do with a batch before it is sent (again). null: the chain knows none; undefined: no answer came. */
-export declare function beforeSending(args: { hash?: string | null; receipt?: any; pending?: any; log?: any; asked?: boolean }): 'settle' | 'resend' | 'wait' | 'paid' | 'confirm' | 'send' | 'unsure';
-/** The payment of a batch on the chain, found by its event; null when there is none. Throws when the chain gives no usable answer. */
-export declare function findPaid(rpc: (method: string, params: any[]) => Promise<any>, args: { contract: string; batchId: Hex; sender: string; fromBlock: number }): Promise<any | null>;
+/** What to do with a batch before it is sent (again). null: the chain knows none; undefined: no answer came. After 'confirm', ask the person, then ask the chain again and call it with sure: true. */
+export declare function beforeSending(args: { hash?: string | null; receipt?: any; pending?: any; log?: any; asked?: boolean; sure?: boolean }): 'settle' | 'resend' | 'wait' | 'paid' | 'confirm' | 'send' | 'unsure';
+/** The payment of a batch on the chain, found by its event; null when there is none. Throws when the chain gives no usable answer or fromBlock is no block number. */
+export declare function findPaid(rpc: (method: string, params: any[]) => Promise<any>, args: { contract: string; batchId: Hex; sender: string; fromBlock: number | bigint }): Promise<any | null>;

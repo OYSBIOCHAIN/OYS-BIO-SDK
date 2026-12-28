@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.2 (29 December 2026)
+
+### Fixed
+
+- `waitForSafe` no longer reports a transaction as gone when the RPC is only busy or times out. It throws "no longer on the
+  canonical chain" only after the node has answered five times in a row that it does not know the transaction.
+- The type of `planBatches({ estimate })`: the function gets the first row and the row after the last one of a slice.
+
+### Added
+
+- `@oysbio/sdk/multisend`: `beforeSending` says what to do with a batch before it is sent again, and `findPaid` finds the
+  payment of a batch on the chain by its event, so that a batch is not paid twice.
+- `@oysbio/sdk/multisig`: `replacements` builds one owner change after another (at most 5), in the right nonce order.
+
 ## 0.5.1 (28 December 2026)
 
 ### Changed

@@ -25,17 +25,28 @@ export async function isSafe(client, receipt) {
   return true;
 }
 
+// "No such transaction" from the node, and nothing else: a limit (429), a timeout or a broken line says nothing about the transaction.
+const notFound = (e) => !!e && (e.name === 'TransactionReceiptNotFoundError' || /receipt with hash .* could not be found/i.test(String(e.message || '')));
+const GONE_AFTER = 5; // answers in a row: one node behind the gateway may be a block behind the others
+
 export async function waitForSafe(client, { hash, timeout = 180_000, pollingInterval = 1500, onStatus } = {}) {
   const end = Date.now() + timeout;
   let receipt = await client.waitForTransactionReceipt({ hash, timeout });
   if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted in block ${receipt.blockNumber}`);
   onStatus && onStatus('included');
+  let gone = 0;
   while (Date.now() < end) {
-    const r = await client.getTransactionReceipt({ hash }).catch(() => null);
-    if (!r) throw new Error(`Transaction ${hash} is no longer on the canonical chain`);
+    // undefined: no answer. Only the answer "no such transaction", several times in a row, means that it left the chain.
+    const r = await client.getTransactionReceipt({ hash }).catch((e) => (notFound(e) ? null : undefined));
+    if (r === null && ++gone >= GONE_AFTER) throw new Error(`Transaction ${hash} is no longer on the canonical chain`);
+    if (!r) {
+      await new Promise((res) => setTimeout(res, pollingInterval));
+      continue;
+    }
+    gone = 0;
     if (r.status !== 'success') throw new Error(`Transaction ${hash} reverted in block ${r.blockNumber} (after a reorg)`);
     receipt = r;
-    if (await isSafe(client, receipt)) {
+    if (await isSafe(client, receipt).catch(() => false)) {
       onStatus && onStatus('safe');
       return receipt;
     }
