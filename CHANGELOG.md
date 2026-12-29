@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 (29 December 2026)
+
+### Fixed
+
+- `oysbio verify` said that reading the key from `PRIVATE_KEY` stops in 0.5; it still works and will stop in a later release.
+- The README describes `replacements` (several owner changes of a Safe in one go).
+
 ## 0.5.2 (29 December 2026)
 
 ### Fixed

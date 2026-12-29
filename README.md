@@ -398,6 +398,16 @@ Before an owner signs, show what `describeTx` (or `describeAction` for the timel
 token counts as known only with `listed: true`. Since 0.4.2 `checkOwners` refuses such an owner address too, so a new
 Safe never gets an owner nobody holds.
 
+To replace several owners of a Safe, `replacements` makes one `swapOwner` transaction for each pair, in nonce order and with
+the right previous owner in each call (at most 5; since 0.5.2):
+
+```js
+import { replacements } from '@oysbio/sdk/multisig';
+const steps = replacements({ safe, owners, nonce, query: `${old1}-${new1},${old2}-${new2}` });   // [{ oldOwner, newOwner, tx }, …]
+```
+
+Every `tx` is signed and executed like any other. A pair whose old address is no owner any more is left out.
+
 Since 0.4.5 token helpers need the token's `decimals` (read `decimals()`), and amounts are strings such as `"12.5"`,
 whole numbers or bigints of whole coins: a JavaScript number with decimals, or more decimals than the token has, is
 refused instead of rounded. `describeTx` and `describeAction` name approvals (`approve`, `increaseAllowance`,

@@ -1,6 +1,6 @@
 {
   "name": "@oysbio/sdk",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "JavaScript and TypeScript SDK for OysBio Chain, an EVM layer 1 blockchain: chain definitions for viem, explorer API client, Safe finality, wallet helpers, faucet, contract verification, NFT market, private transfers (status and deposits), Multi-Send and multisig helpers, OysBio Names lookups, hybrid accounts (type 0x50)",
   "license": "MIT",
   "author": "OysBio",
