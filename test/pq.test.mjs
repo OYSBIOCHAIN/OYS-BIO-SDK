@@ -206,3 +206,14 @@ test('pq: every export is declared in types/pq.d.ts, the package exports ./pq, t
     assert.doesNotMatch(t, /\bNEAR\b/, f);
   }
 });
+
+test('a hybrid transaction without nonce, gas or yParity is refused, and an answer for another address too', async () => {
+  const pq = await import('../src/pq.js');
+  const tx = { chainId: 69798, nonce: 0, gas: 21000n, maxFeePerGas: 1n, maxPriorityFeePerGas: 1n, to: '0x' + '12'.repeat(20), value: 1n };
+  assert.ok(pq.pqSigningHash(tx));
+  for (const k of ['chainId', 'nonce', 'gas']) assert.throws(() => pq.pqSigningHash({ ...tx, [k]: undefined }), new RegExp(`${k} is required`));
+  assert.throws(() => pq.serializePQTx(tx, { r: '0x1', s: '0x2' }), /yParity or v/);
+  assert.equal(pq.serializePQTx(tx, { r: '0x1', s: '0x2', v: 28n }), pq.serializePQTx(tx, { r: '0x1', s: '0x2', yParity: 1 }));
+  const client = { request: async () => ({ address: '0x' + '34'.repeat(20) }) };
+  await assert.rejects(pq.getPQAccount(client, '0x' + '12'.repeat(20)), /another address/);
+});

@@ -1,10 +1,10 @@
 {
   "header": "// Copied from explorer/web/src/lib by sdk/scripts/sync-core.mjs. Do not edit here.",
   "sha256": {
-    "multisend-core.js": "087c5c54f6234e773ae97cd8ba54f1b770b8f4e11131199f1b78762b716b59f1",
+    "multisend-core.js": "1509ca22551558757ed08ee9f24d843666005950505b07d5c33655ffa02c244a",
     "multisend-abi.js": "c4461e2ea51465bf0fa2ce0dcfa3664802de2ebe8184eab94018dd734196d7fb",
     "multisig-core.js": "e365f8133898f98d66ac6e8b1bef03bb1d60db904a2a4817cc2d6c6c451a5884",
-    "governance-core.js": "4c6bf2bc3dde7760f34faab547bccd1b680e08126dda5e36de3be79040e1e2b9",
+    "governance-core.js": "aeddc101014540ad31785383e08c57f76961934a237d7fa67d3c4c11e4c3343b",
     "pins.js": "811bbd953c5ce28ae3fe3bc2cc3a5706ccc6a39d92a9dc592fc378740f18c7f9"
   }
 }

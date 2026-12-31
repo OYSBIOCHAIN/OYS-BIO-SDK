@@ -57,7 +57,8 @@ function accessList(list = []) {
 }
 
 function head(tx) {
-  if (tx.chainId === undefined || tx.chainId === null) throw new Error('chainId is required');
+  // a missing value would be signed as 0
+  for (const k of ['chainId', 'nonce', 'gas']) if (tx[k] === undefined || tx[k] === null || tx[k] === '') throw new Error(`${k} is required`);
   return [
     num(tx.chainId), num(tx.nonce), num(tx.maxPriorityFeePerGas), num(tx.maxFeePerGas), num(tx.gas),
     tx.to ? getAddress(tx.to).toLowerCase() : '0x', num(tx.value), opt(tx.data ?? tx.input), accessList(tx.accessList),
@@ -83,7 +84,8 @@ export function pqSecpHash(tx) {
  */
 export function serializePQTx(tx, signature) {
   const sig = signature || tx;
-  const yParity = sig.yParity ?? (sig.v !== undefined ? Number(BigInt(sig.v) - 27n) : 0);
+  if (sig.r && sig.yParity == null && sig.v == null) throw new Error('the signature needs yParity or v');
+  const yParity = Number(sig.yParity ?? (sig.v != null ? BigInt(sig.v) - 27n : 0));
   if (yParity !== 0 && yParity !== 1) throw new Error('yParity must be 0 or 1');
   return typed([
     ...head(tx), opt(tx.pqPublicKey), opt(tx.pqNewPublicKey), opt(tx.pqNewSignature), opt(tx.pqSignature),
@@ -161,6 +163,7 @@ export async function getPQAccount(client, address, block = 'latest') {
   const tag = typeof block === 'bigint' || typeof block === 'number' ? toHex(BigInt(block)) : block;
   const r = await client.request({ method: 'oys_pqAccount', params: [getAddress(address), tag] });
   if (!r || typeof r !== 'object') throw new Error('oys_pqAccount: no answer');
+  if (String(r.address).toLowerCase() !== String(address).toLowerCase()) throw new Error('oys_pqAccount: the answer is for another address');
   const keyHash = r.keyHash ? String(r.keyHash).toLowerCase() : null;
   const publicKey = r.publicKey && r.publicKey !== '0x' ? r.publicKey : null;
   if (publicKey) {

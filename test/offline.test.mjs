@@ -802,10 +802,10 @@ test('SD5: approvals and transferFrom are named, with a warning, in describeTx a
 });
 
 test('SD6/SD13: version, viem peer range, the CHANGELOG ships, the core copy has its header', () => {
-  assert.equal(PKG.version, '0.5.4');
+  assert.equal(PKG.version, '0.5.5');
   assert.equal(PKG.peerDependencies.viem, '^2.58.10');
   assert.ok(PKG.files.includes('CHANGELOG.md'));
-  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.5\.4/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8'), /## 0\.5\.5/);
 });
 
 test('SD7: the Safe contracts are pinned per network, as copies', () => {
@@ -962,4 +962,9 @@ test('OYS-311: solveFaucetPow matches the server rule and refuses bad input', as
   await assert.rejects(sdk.solveFaucetPow({ chainId: 0, address: A, bits: 8 }), /chainId/);
   await assert.rejects(sdk.solveFaucetPow({ chainId: 69798, address: '0x12', bits: 8 }), /address/);
   await assert.rejects(sdk.solveFaucetPow({ chainId: 69798, address: A, bits: 30, maxTries: 10 }), /could not be finished/);
+});
+
+test('market: an empty tokenId is refused, it never means NFT number 0', async () => {
+  const { buyCall } = await import('../src/market.js');
+  for (const tokenId of ['', '  ', [], false, null, undefined]) assert.throws(() => buyCall({ market: '0x187716bb743fbf184d88efe7f635ed627b45f24e', collection: '0x' + '12'.repeat(20), tokenId, listingId: 1n, price: 1n, chain: 69797 }), /tokenId is empty/);
 });

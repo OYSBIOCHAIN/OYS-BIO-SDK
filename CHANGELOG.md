@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.5 (31 December 2026)
+
+### Fixed
+
+- `@oysbio/sdk/market`: an empty `tokenId` is refused; it was read as NFT number 0.
+- Payment lists: an amount with a decimal comma and a unit behind it (`2,5 OYS`) is marked as an error like `2,5`.
+- Governance: an empty delay or amount is refused (it was read as 0), a timelock address with a typing error is refused, and the
+  sentences for roles, delays and running an operation name the contract and warn about a delay under 48 hours.
+- Hybrid transactions: a missing nonce, gas or `yParity` is refused, and `getPQAccount` checks that the answer is for the address asked.
+
 ## 0.5.4 (31 December 2026)
 
 ### Fixed

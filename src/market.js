@@ -29,6 +29,8 @@ const NFT_ABI = parseAbi(['function approve(address to, uint256 tokenId)']);
 const id = (v) => {
   // a number above 2^53 has already lost its last digits: another NFT would be listed or bought
   if (typeof v === 'number' && !Number.isSafeInteger(v)) throw new Error('tokenId above 2^53 must be a string or a bigint, not a JavaScript number');
+  // BigInt('') and BigInt(false) are 0: an empty field of a form would mean NFT number 0
+  if (!['bigint', 'number', 'string'].includes(typeof v) || (typeof v === 'string' && !v.trim())) throw new Error('tokenId is empty');
   const n = BigInt(v);
   if (n < 0n || n >= 1n << 256n) throw new Error('tokenId must be a number from 0');
   return n;
