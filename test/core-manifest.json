@@ -3,7 +3,8 @@
   "sha256": {
     "multisend-core.js": "087c5c54f6234e773ae97cd8ba54f1b770b8f4e11131199f1b78762b716b59f1",
     "multisend-abi.js": "c4461e2ea51465bf0fa2ce0dcfa3664802de2ebe8184eab94018dd734196d7fb",
-    "multisig-core.js": "c441119156d8dc33fde0a196404aa45d3348a75088807f09a975e1f9449fbe85",
-    "governance-core.js": "f3f2a2005a6a14e9576b365ab9a23df3ee631b89d87accdb7e4142d7ed55ee88"
+    "multisig-core.js": "e365f8133898f98d66ac6e8b1bef03bb1d60db904a2a4817cc2d6c6c451a5884",
+    "governance-core.js": "4c6bf2bc3dde7760f34faab547bccd1b680e08126dda5e36de3be79040e1e2b9",
+    "pins.js": "811bbd953c5ce28ae3fe3bc2cc3a5706ccc6a39d92a9dc592fc378740f18c7f9"
   }
 }

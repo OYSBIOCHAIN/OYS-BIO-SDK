@@ -38,3 +38,10 @@ export declare function governanceErrorName(e: unknown): string | null;
 export declare function explainGovernanceError(e: unknown): string | null;
 export declare const zeroHash: Hex;
 export declare const zeroAddress: Hex;
+export interface OperationCalls { id: string; calls: { target: string; value: bigint; data: Hex }[]; predecessor: Hex; salt: Hex }
+/** What a queued operation does, or null when its calls do not give its id. */
+export declare function describeOperation(op: OperationCalls, opts?: any): string | null;
+/** What a call of a timelock does (`d` from decodeTimelockTx), or null. `operations`: the queued ones, for the words of a cancel. */
+export declare function describeTimelock(d: any, opts?: { label?: string; operations?: readonly any[]; [k: string]: any }): { text: string; warn: string | null } | null;
+/** The fee vault, as describeAction reads it. */
+export declare const VAULT_ABI: readonly any[];

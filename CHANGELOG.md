@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.4 (31 December 2026)
+
+### Fixed
+
+- Governance: an operation that was cancelled and queued again shows its last state, and calls inside a timelock call keep
+  their warnings.
+- Multisig: a rejection comes before the transaction it rejects when both have enough signatures.
+
+### Added
+
+- `@oysbio/sdk/multisig`: `rowMismatch` recomputes the hash of a queued transaction, so that a wrong row of an API is not signed.
+
 ## 0.5.3 (29 December 2026)
 
 ### Fixed

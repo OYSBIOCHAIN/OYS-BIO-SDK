@@ -76,3 +76,16 @@ export declare function queueExport(args: { chainId: number | bigint; safe: stri
 export declare function queueImportList(file: unknown, args: { chainId: number | bigint; safe: string; hashOf: (a: { chainId: number; safe: string; tx: any }) => string }): SavedProposal[];
 /** Several owners replaced one after the other, from "<old>-<new>,<old>-<new>" (at most 5): one swapOwner transaction for each. */
 export declare function replacements(args: { safe: string; owners: string[]; query?: string | null; nonce: bigint | number | string }): { oldOwner: Hex; newOwner: Hex; tx: any }[];
+/** The empty transaction that takes the place of another one with the same nonce. */
+export declare const isRejection: (tx: { to: string; data?: string; value?: string | number | bigint }, safe: string) => boolean;
+/** null when a waiting transaction is what its hash and its nonce say, computed here; otherwise the sentence to show instead. */
+export declare function rowMismatch(args: { chainId: number; safe: string; p: { safeTxHash: string; nonce: number | string; tx: any } }): string | null;
+/**
+ * The waiting transactions that can run one after the other from `nonce` on. A signed rejection goes before what it rejects.
+ * `choose` is the nonce where an owner decides: two others are signed, or one that cannot be trusted waits.
+ */
+export declare function readyInOrder<T extends { nonce: number; confirmations: number; threshold: number; tx: any }>(args: { queue: readonly T[]; nonce: number; safe: string; sound?: (p: T) => boolean }): { list: T[]; choose: number | null };
+/** Whether a transaction is a call of the Safe to itself that changes its owners or its threshold, and nothing else. */
+export declare function isOwnerChange(tx: { to: string; data: string; value?: string | number | bigint }, safe: string): boolean;
+/** The warning of describeTx for a call it cannot read. */
+export declare const UNREAD_CALL: string;

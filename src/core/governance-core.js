@@ -3,7 +3,8 @@ import {
   parseAbi, encodeFunctionData, decodeFunctionData, decodeErrorResult, encodeAbiParameters, getAddress, isAddress, keccak256, toHex,
   formatUnits, zeroHash, zeroAddress,
 } from 'viem';
-import { amountUnits, approvalSentence, withChain } from './multisig-core.js';
+import { UNREAD_CALL, amountUnits, approvalSentence, withChain } from './multisig-core.js';
+import { FUNDS } from './pins.js';
 
 export const GOVERNANCE_DELAY_SECONDS = 172800;
 
@@ -60,6 +61,18 @@ export const PAUSABLE_ABI = parseAbi([
   'error NotAdmin(address caller)',
   'error NotGuardian(address caller)',
 ]);
+
+// the fee vault: only its owner, a timelock, can take the collected fees out
+export const VAULT_ABI = parseAbi([
+  'function owner() view returns (address)',
+  'function balance() view returns (uint256)',
+  'function withdraw(address to, uint256 amount)',
+  'function withdrawAll(address to)',
+  'function withdrawToken(address token, address to, uint256 amount)',
+  'function transferOwnership(address newOwner)',
+  'function acceptOwnership()',
+]);
+const VAULTS = new Set(Object.values(FUNDS).map((x) => x.feeVault).filter(Boolean));
 
 const ERC20 = parseAbi([
   'function transfer(address to, uint256 amount) returns (bool)',
@@ -140,6 +153,7 @@ export const actions = {
   pause: ({ contract }) => ({ target: typedAddress(contract, 'contract'), value: 0n, data: encodeFunctionData({ abi: PAUSABLE_ABI, functionName: 'pause' }) }),
   unpause: ({ contract }) => ({ target: typedAddress(contract, 'contract'), value: 0n, data: encodeFunctionData({ abi: PAUSABLE_ABI, functionName: 'unpause' }) }),
   setGuardian: ({ contract, guardian }) => ({ target: typedAddress(contract, 'contract'), value: 0n, data: encodeFunctionData({ abi: PAUSABLE_ABI, functionName: 'setGuardian', args: [typedAddress(guardian, 'guardian')] }) }),
+  vaultWithdraw: ({ vault, to, amount }) => ({ target: typedAddress(vault, 'fee vault'), value: 0n, data: encodeFunctionData({ abi: VAULT_ABI, functionName: 'withdraw', args: [typedAddress(to, 'recipient'), amountUnits(amount, 18)] }) }),
   updateDelay: ({ timelock, seconds }) => ({ target: getAddress(timelock), value: 0n, data: encodeFunctionData({ abi: TIMELOCK_ABI, functionName: 'updateDelay', args: [BigInt(seconds)] }) }),
   grantRole: ({ timelock, role, account }) => ({ target: getAddress(timelock), value: 0n, data: encodeFunctionData({ abi: TIMELOCK_ABI, functionName: 'grantRole', args: [ROLES[role] || role, typedAddress(account, 'account')] }) }),
   revokeRole: ({ timelock, role, account }) => ({ target: getAddress(timelock), value: 0n, data: encodeFunctionData({ abi: TIMELOCK_ABI, functionName: 'revokeRole', args: [ROLES[role] || role, typedAddress(account, 'account')] }) }),
@@ -165,11 +179,26 @@ export function describeAction({ target, value = 0n, data = '0x' }, { symbol = '
   const sent = v > 0n ? `${formatUnits(v, 18)} ${symbol}` : null;
   const facts = { to: t, sent, fn: data && data.length >= 10 ? data.slice(0, 10).toLowerCase() : null, bytes: data ? (data.length - 2) / 2 : 0, warn: null };
   if (!data || data === '0x') return { ...facts, kind: 'send', text: `Send ${formatUnits(v, 18)} ${symbol} to ${name}` };
-  const d = sentenceOf({ t, name, data, tokens, names });
+  const d = sentenceOf({ t, name, data, tokens, names, symbol });
   // a call this page knows may carry coins too: they are part of what runs
   return { ...facts, kind: d.kind, text: sent ? `${d.text}, together with ${sent} sent to ${name}` : d.text, warn: d.warn || null };
 }
-function sentenceOf({ t, name, data, tokens, names }) {
+function sentenceOf({ t, name, data, tokens, names, symbol }) {
+  if (VAULTS.has(t.toLowerCase())) {
+    try {
+      const d = decodeFunctionData({ abi: VAULT_ABI, data });
+      const a = d.args || [];
+      const who = (x) => names[x.toLowerCase()] || x;
+      if (d.functionName === 'withdraw') return { kind: 'send', text: `Withdraw ${formatUnits(a[1], 18)} ${symbol} from the fee vault to ${who(a[0])}` };
+      if (d.functionName === 'withdrawAll') return { kind: 'send', text: `Withdraw everything (all ${symbol}) from the fee vault to ${who(a[0])}`, warn: 'This empties the fee vault.' };
+      if (d.functionName === 'withdrawToken') {
+        const tok = tokens[a[0].toLowerCase()];
+        return { kind: 'token', text: `Withdraw ${tok ? `${formatUnits(a[2], tok.decimals)} ${tok.symbol}${tok.listed ? '' : ` (token ${a[0]}, not on the OysBio list)`}` : `${a[2]} units of token ${a[0]}`} from the fee vault to ${who(a[1])}` };
+      }
+      if (d.functionName === 'transferOwnership') return { kind: 'call', text: `Name ${who(a[0])} as the next owner of the fee vault`, warn: `Once ${who(a[0])} accepts, it can take everything out of the fee vault.` };
+      if (d.functionName === 'acceptOwnership') return { kind: 'call', text: 'Take over the ownership of the fee vault' };
+    } catch {}
+  }
   for (const abi of [PAUSABLE_ABI, TIMELOCK_ABI, ERC20]) {
     let d;
     try {
@@ -197,7 +226,43 @@ function sentenceOf({ t, name, data, tokens, names }) {
         break;
     }
   }
-  return { kind: 'call', text: `Contract call to ${name} (${(data.length - 2) / 2} bytes of data)` };
+  return { kind: 'call', text: `Contract call to ${name} (${(data.length - 2) / 2} bytes of data)`, warn: UNREAD_CALL };
+}
+
+const warnings = (list) => [...new Set(list.filter(Boolean))].join(' ') || null;
+const callsText = (says) => says.length === 1 ? says[0].text : says.map((x, i) => `${i + 1}. ${x.text}`).join('; ');
+
+/** What a queued operation does, or null when its calls do not give its id. op: { id, calls, predecessor, salt } */
+export function describeOperation(op, opts = {}) {
+  try {
+    const calls = op.calls, base = { predecessor: op.predecessor, salt: op.salt };
+    const ids = [batchOperationId({ targets: calls.map((c) => c.target), values: calls.map((c) => c.value), payloads: calls.map((c) => c.data), ...base })];
+    if (calls.length === 1) ids.push(operationId({ ...calls[0], ...base }));
+    if (!ids.includes(String(op.id).toLowerCase())) return null;
+    return callsText(calls.slice(0, 3).map((c) => describeAction(c, opts))) + (calls.length > 3 ? `; and ${calls.length - 3} more` : '');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What a call of a timelock does: { text, warn }, or null for a call that is not one of these. d: decodeTimelockTx(...);
+ * operations: the queued ones, for the words of a cancel.
+ */
+export function describeTimelock(d, { label = 'the timelock', operations = [], ...opts } = {}) {
+  if (!d) return null;
+  if (d.kind === 'cancel') {
+    const op = operations.find((o) => String(o.id).toLowerCase() === d.id.toLowerCase() && (o.status === 'queued' || o.status === 'ready'));
+    const what = op ? describeOperation(op, opts) : null;
+    return { text: `Cancel queued operation ${d.id} in ${label}${what ? `: ${what}` : ''}`, warn: what ? null : 'This page does not find this operation among the queued ones. Compare its whole number before you sign.' };
+  }
+  if (d.kind !== 'schedule' && d.kind !== 'scheduleBatch') return null;
+  const says = (d.kind === 'schedule' ? [d.action] : d.calls).map((c) => describeAction(c, opts));
+  const after = d.predecessor && d.predecessor !== zeroHash ? `It can run only after operation ${d.predecessor} has run.` : null;
+  return {
+    text: `Queue ${d.kind === 'schedule' ? '' : `${says.length} calls `}in ${label} (${Number(d.delay) / 3600} h): ${callsText(says)}`,
+    warn: warnings([...says.map((x) => x.warn), after]),
+  };
 }
 
 export function decodeTimelockTx({ to, data }, timelock) {
