@@ -163,6 +163,7 @@ export declare function createExplorerClient(opts: { chain?: Chain; apiUrl?: str
 
 export declare function getSafeBlock(client: PublicClient): Promise<{ number: bigint; hash: `0x${string}`; timestamp: bigint } | null>;
 export declare function isSafe(client: PublicClient, receipt: TransactionReceipt): Promise<boolean>;
+/** A transaction sent again at another gas price is followed: compare receipt.transactionHash with your hash. Cancelled or replaced by another one: throws. */
 export declare function waitForSafe(client: PublicClient, opts: { hash: `0x${string}`; timeout?: number; pollingInterval?: number; onStatus?: (s: 'included' | 'safe') => void }): Promise<TransactionReceipt>;
 
 export interface OysPrice { price: number | null; usd: number | null; change24h: number | null; change7d: number | null; source?: string; reference?: boolean }

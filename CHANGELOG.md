@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.6 (31 December 2026)
+
+### Fixed
+
+- `waitForSafe`/finality: a transaction the sender sped up is followed under its new hash; one that was cancelled or replaced by a different transaction now throws instead of being read as included, so a shop cannot pay twice.
+
 ## 0.5.5 (31 December 2026)
 
 ### Fixed

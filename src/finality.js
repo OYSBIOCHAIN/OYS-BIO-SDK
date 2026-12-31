@@ -31,7 +31,15 @@ const GONE_AFTER = 5; // answers in a row: one node behind the gateway may be a 
 
 export async function waitForSafe(client, { hash, timeout = 180_000, pollingInterval = 1500, onStatus } = {}) {
   const end = Date.now() + timeout;
-  let receipt = await client.waitForTransactionReceipt({ hash, timeout });
+  // A wallet can replace a waiting transaction (speed up, cancel): viem then answers with the receipt of the one that took its
+  // place. The same payment at another price is followed under its new hash; anything else means that this one never happened.
+  let why = '';
+  let receipt = await client.waitForTransactionReceipt({ hash, timeout, onReplaced: (r) => { why = r.reason; } });
+  const now = receipt.transactionHash;
+  if (now && String(now).toLowerCase() !== String(hash).toLowerCase()) {
+    if (why !== 'repriced') throw new Error(`Transaction ${hash} did not happen: it was ${why || 'replaced'} by the sender (${now} took its place)`);
+    hash = now;
+  }
   if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted in block ${receipt.blockNumber}`);
   onStatus && onStatus('included');
   let gone = 0;
